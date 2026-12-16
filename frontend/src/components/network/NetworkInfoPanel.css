@@ -1,0 +1,19 @@
+.nd-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-strong);
+  font-weight: 700;
+  margin: 1rem 0 0.5rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border);
+}
+.nd-group:first-of-type {
+  margin-top: 0.3rem;
+}
+.kvs {
+  margin: 0;
+}

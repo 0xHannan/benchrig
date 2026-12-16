@@ -1,0 +1,11 @@
+[
+  {
+    "key": "benchrig-api",
+    "name": "BenchRig API Server",
+    "location": "Built-in Backend",
+    "type": "worker",
+    "url": "/api/network",
+    "lat": 0,
+    "lng": 0
+  }
+]

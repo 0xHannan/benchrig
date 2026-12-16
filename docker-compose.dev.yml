@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: benchrig-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-benchrig}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-benchrig_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-benchrig}
+    ports:
+      - "5432:5432"
+    volumes:
+      - benchrig_pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-benchrig} -d ${POSTGRES_DB:-benchrig}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  benchrig_pgdata_dev:

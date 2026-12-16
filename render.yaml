@@ -1,0 +1,32 @@
+databases:
+  - name: benchrig-db
+    databaseName: benchrig
+    user: benchrig
+    plan: free
+
+services:
+  - type: web
+    name: benchrig-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: DATABASE_URL
+        fromDatabase:
+          name: benchrig-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: AUTO_SEED
+        value: "true"
+      - key: CORS_ORIGIN
+        sync: false

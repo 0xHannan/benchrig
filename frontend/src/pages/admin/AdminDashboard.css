@@ -1,0 +1,14 @@
+.adm-links { margin-top: 1.5rem; }
+.adm-users { margin-top: 1.8rem; }
+.adm-table-wrap { overflow-x: auto; }
+.adm-table {
+  width: 100%; border-collapse: collapse; font-size: .88rem;
+}
+.adm-table th, .adm-table td {
+  text-align: left; padding: .7rem .8rem; border-bottom: 1px solid var(--border);
+}
+.adm-table th {
+  font-size: .74rem; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--text-2); font-family: var(--mono);
+}
+.adm-role-select { width: auto; padding: .3rem .6rem; font-size: .82rem; }
