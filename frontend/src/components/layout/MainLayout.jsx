@@ -1,27 +1,43 @@
-import { useState, useCallback } from 'react';
-import { Outlet } from 'react-router-dom';
-import Sidebar from './Sidebar';
-import Topbar from './Topbar';
+import { useLayoutEffect } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { MotionConfig, motion } from 'motion/react';
+import SceneLayer from '../../scene/SceneLayer';
+import { useTheme } from '../../hooks/useTheme';
+import { useTilt } from '../../hooks/useTilt';
+import SiteNav from './SiteNav';
 import FooterBar from './FooterBar';
 import './layout.css';
 
 export default function MainLayout() {
-  const [navOpen, setNavOpen] = useState(false);
+  const { pathname } = useLocation();
+  const { theme, isDark, toggleTheme } = useTheme();
+  useTilt();
 
-  const toggleNav = useCallback(() => setNavOpen((prev) => !prev), []);
-  const closeNav = useCallback(() => setNavOpen(false), []);
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   return (
-    <div className={`app-shell ${navOpen ? 'nav-open' : ''}`}>
-      <Sidebar open={navOpen} onNavigate={closeNav} />
-      <div className="nav-backdrop" onClick={closeNav} aria-hidden="true" />
-      <div className="app-main">
-        <Topbar onMenu={toggleNav} />
-        <main className="app-content">
+    <MotionConfig reducedMotion="user">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <div className="app-shell">
+        <div className="studio" aria-hidden="true" />
+        <SceneLayer theme={theme} />
+        <SiteNav isDark={isDark} onToggleTheme={toggleTheme} />
+        <motion.main
+          id="main"
+          key={pathname}
+          className={pathname === '/' ? 'home' : 'app-content'}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.45 }}
+        >
           <Outlet />
-          <FooterBar />
-        </main>
+        </motion.main>
+        <FooterBar />
       </div>
-    </div>
+    </MotionConfig>
   );
 }
