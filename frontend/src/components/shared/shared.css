@@ -13,11 +13,10 @@
   stroke-width: 14;
   stroke-linecap: round;
   transition: stroke-dashoffset .4s ease;
-  filter: drop-shadow(0 0 8px var(--glow));
 }
 .gauge-readout { position: absolute; inset: 50% 0 auto 0; transform: translateY(-10%); }
-.gauge-value { font-size: 2rem; font-weight: 750; color: var(--cream); }
-.gauge-unit { font-size: .8rem; color: var(--text-2); text-transform: uppercase; letter-spacing: .05em; }
+.gauge-value { font-size: 2rem; font-weight: 750; color: var(--ink); }
+.gauge-unit { font-size: .8rem; color: var(--text-2); }
 .gauge-caption { margin-top: .25rem; font-size: .85rem; color: var(--text-1); font-weight: 600; }
 
 .spinner-wrap { display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 1rem; }
@@ -33,7 +32,7 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .markdown { color: var(--text-1); line-height: 1.65; }
-.markdown h2, .markdown h3, .markdown h4 { color: var(--cream); margin: 1rem 0 .5rem; }
+.markdown h2, .markdown h3, .markdown h4 { color: var(--ink); margin: 1rem 0 .5rem; }
 .markdown p { margin: .6rem 0; }
 .markdown code { font-family: var(--mono); background: var(--bg-0); padding: .1rem .35rem; border-radius: 4px; color: var(--accent-strong); }
 .markdown pre { background: var(--bg-0); padding: 1rem; border-radius: var(--r-sm); overflow-x: auto; border: 1px solid var(--border); }
@@ -41,34 +40,20 @@
 .markdown a { color: var(--accent-strong); }
 
 .metric-card {
-  background: linear-gradient(160deg, var(--surface-2), var(--surface-1));
+  background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   padding: 1.1rem 1.25rem;
-  box-shadow: var(--shadow-card);
-  position: relative;
-  overflow: hidden;
-  transition: transform .15s ease, border-color .15s ease;
 }
-.metric-card::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--accent), transparent);
-  opacity: .7;
-}
-.metric-card:hover { transform: translateY(-2px); border-color: var(--accent); }
 .metric-head { display: flex; align-items: center; gap: .5rem; color: var(--text-2); }
 .metric-icon { font-size: 1.05rem; }
-.metric-label { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
+.metric-label { font-size: .86rem; font-weight: 700; }
 .metric-value {
   margin-top: .55rem;
-  font-size: 2rem;
-  font-weight: 750;
-  color: var(--cream);
+  font-size: 2.3rem;
+  font-weight: 500;
+  color: var(--ink);
   line-height: 1;
-  font-family: var(--mono);
 }
 .metric-unit { font-size: .85rem; color: var(--text-2); margin-left: .3rem; font-weight: 600; }
 .metric-sub { margin-top: .4rem; font-size: .8rem; color: var(--text-1); }
@@ -82,8 +67,7 @@
   stroke-width: 9;
   stroke-linecap: round;
   transition: stroke-dashoffset .35s ease;
-  filter: drop-shadow(0 0 6px var(--glow));
 }
-.ring-label { position: absolute; display: flex; align-items: baseline; color: var(--cream); font-family: var(--mono); }
+.ring-label { position: absolute; display: flex; align-items: baseline; color: var(--ink); font-family: var(--mono); }
 .ring-value { font-size: 1.6rem; font-weight: 750; }
 .ring-pct { font-size: .85rem; color: var(--text-2); margin-left: 2px; }

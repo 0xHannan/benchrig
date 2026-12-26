@@ -12,7 +12,7 @@
 .wbar {
   flex: 1;
   min-width: 2px;
-  background: linear-gradient(180deg, var(--accent-strong), var(--accent));
+  background: var(--accent);
   border-radius: 2px;
   align-self: center;
   transition: height 0.05s linear;

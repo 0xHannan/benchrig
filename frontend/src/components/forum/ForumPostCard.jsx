@@ -47,7 +47,7 @@ export default function ForumPostCard({ post }) {
       <div className="pc-meta">
         <span className="pc-author">{authorName}</span>
         <span className="muted pc-stats">
-          💬 {post.commentCount ?? 0} · {timeAgo(post.createdAt)}
+          {post.commentCount ?? 0} {post.commentCount === 1 ? 'reply' : 'replies'} · {timeAgo(post.createdAt)}
           {isEdited ? ' · edited' : ''}
         </span>
       </div>

@@ -1,12 +1,17 @@
 import { useState, useRef, useEffect } from 'react';
-import { KEYBOARD_ROWS, ARROW_ROWS, TOTAL_KEYS } from '../../engines/keyboardLayout';
-import './KeyRegistrationPanel.css';
+import { KEYBOARD_LAYOUTS } from '../../engines/keyboardLayout';
+import { useKeyboardSize } from '../../hooks/useKeyboardSize';
+import KeyboardSizePicker from './KeyboardSizePicker';
+import TestKeyboard from './TestKeyboard';
 
 export default function KeyRegistrationPanel() {
   const [down, setDown] = useState(() => new Set());
   const [tested, setTested] = useState(() => new Set());
   const [focused, setFocused] = useState(false);
   const elRef = useRef(null);
+  const { size, choice, detected } = useKeyboardSize();
+  const { keys } = KEYBOARD_LAYOUTS[size];
+  const verified = keys.filter((k) => tested.has(k.code)).length;
 
   useEffect(() => {
     try {
@@ -15,13 +20,6 @@ export default function KeyRegistrationPanel() {
       // ignore
     }
   }, []);
-
-  const cls = (code) => {
-    let c = '';
-    if (down.has(code)) c += ' down';
-    if (tested.has(code)) c += ' tested';
-    return c.trim();
-  };
 
   const onDown = (e) => {
     e.preventDefault();
@@ -59,9 +57,12 @@ export default function KeyRegistrationPanel() {
     <div className="card">
       <div className="panel-head">
         <h3>Key Registration</h3>
-        <button type="button" className="btn btn-ghost" onClick={reset}>
-          Reset
-        </button>
+        <div className="test-toolbar">
+          <KeyboardSizePicker onPick={() => elRef.current?.focus()} />
+          <button type="button" className="btn btn-ghost" onClick={reset}>
+            Reset
+          </button>
+        </div>
       </div>
 
       <div className={`kbd-focusbar ${focused ? 'active' : ''}`}>
@@ -70,9 +71,16 @@ export default function KeyRegistrationPanel() {
           {focused ? 'Capturing — press any key' : 'Click the keyboard below to start capturing'}
         </span>
         <span className="muted">
-          {tested.size} / {TOTAL_KEYS} keys verified
+          {verified} / {keys.length} keys verified
         </span>
       </div>
+
+      {choice === 'auto' && detected !== 'full' ? (
+        <p className="size-hint">
+          {detected ? 'Have a number pad? Press any key on it' : 'Press an arrow key, then a number pad key if you have one,'}{' '}
+          and the keyboard will match yours.
+        </p>
+      ) : null}
 
       <div
         ref={elRef}
@@ -84,32 +92,7 @@ export default function KeyRegistrationPanel() {
         onBlur={() => setFocused(false)}
         onClick={() => elRef.current?.focus()}
       >
-        <div className="keyboard">
-          {KEYBOARD_ROWS.map((row, ri) => (
-            <div key={ri} className="krow">
-              {row.map((k) => (
-                <span
-                  key={k.code}
-                  className={`kcap ${cls(k.code)}`}
-                  style={{ flexGrow: k.width }}
-                >
-                  {k.label}
-                </span>
-              ))}
-            </div>
-          ))}
-          <div className="kbd-arrows">
-            {ARROW_ROWS.map((row, ri) => (
-              <div key={ri} className="krow" style={{ justifyContent: 'center' }}>
-                {row.map((k) => (
-                  <span key={k.code} className={`kcap ${cls(k.code)}`}>
-                    {k.label}
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
+        <TestKeyboard down={down} tested={tested} />
       </div>
       <p className="muted" style={{ marginTop: '.8rem' }}>
         Press every key once — verified keys stay highlighted so you can spot any that never register.

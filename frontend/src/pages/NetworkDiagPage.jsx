@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import SuiteShell from '../components/shared/SuiteShell';
 import { useDiagnostics } from '../context/DiagnosticContext';
 import { getNetworkInfo, getServers } from '../hardware/network';
 import SpeedTestPanel from '../components/network/SpeedTestPanel';
@@ -28,18 +29,14 @@ export default function NetworkDiagPage() {
 
   return (
     <>
-      <div className="page-intro">
-        <h1>Network Diagnostics</h1>
-        <p>
-          Real download, upload, ping, and jitter measured against the built-in BenchRig API server or Cloudflare&apos;s global edge network. Press GO to run a full test.
-        </p>
-      </div>
+      <SuiteShell
+        title="Network"
+        lede="Download, upload, ping and jitter against the BenchRig server or Cloudflare’s edge."
+      />
 
       <SpeedTestPanel />
 
-      <div style={{ height: '1.2rem' }} />
-
-      <div className="page-grid">
+      <div className="page-grid network-details">
         <NetworkInfoPanel />
         <LatencyPanel />
         <ServerMapPanel />

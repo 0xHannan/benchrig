@@ -1,0 +1,26 @@
+.test-keyboard {
+  aspect-ratio: 2.35;
+  width: 100%;
+  max-height: 62vh;
+  border-radius: var(--r-md);
+  background: radial-gradient(80% 90% at 50% 38%, var(--stage-hi), var(--stage-lo));
+  overflow: hidden;
+  cursor: pointer;
+}
+.test-keyboard canvas { animation: fade-in 0.7s var(--ease) both; }
+@media (max-width: 600px) {
+  .test-keyboard { aspect-ratio: 1.9; }
+}
+
+.flat-keyboard { position: relative; width: 100%; }
+.flat-keyboard .kcap { position: absolute; display: grid; place-items: center; padding: 0; font-size: clamp(0.45rem, 1vw, 0.8rem); }
+
+.size-picker { display: inline-flex; padding: 3px; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-pill); }
+.size-picker button { padding: 0.48rem 0.95rem; border: 0; border-radius: var(--r-pill); background: none; font: 600 0.88rem/1.2 var(--font); color: var(--text-1); cursor: pointer; white-space: nowrap; transition: background 0.2s, color 0.2s; }
+.size-picker button:hover { color: var(--ink); }
+.size-picker button.on { background: var(--ink); color: var(--bg); }
+.size-hint { margin: 0 0 1rem; color: var(--text-0); font-weight: 550; }
+@media (max-width: 600px) {
+  .size-picker { width: 100%; }
+  .size-picker button { flex: 1; padding-inline: 0.3rem; font-size: 0.82rem; }
+}

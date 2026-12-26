@@ -5,7 +5,7 @@
   display: block;
   border-radius: var(--r-sm);
   border: 1px solid var(--border);
-  background: #0e1b27;
+  background: #1e100f;
   margin-bottom: 1rem;
 }
 .gpu-canvas.live {

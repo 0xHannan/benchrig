@@ -13,7 +13,7 @@
   vertical-align: top;
 }
 .audit-table th {
-  font-size: .72rem; text-transform: uppercase; letter-spacing: .06em;
+  font-size: .82rem;
   color: var(--text-2); font-family: var(--mono);
 }
 .audit-meta {
@@ -22,5 +22,5 @@
 }
 .audit-pager {
   display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  margin-top: 1rem; flex-wrap: wrap;
+  margin-top: calc(var(--nav-h) + 1rem); flex-wrap: wrap;
 }

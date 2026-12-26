@@ -1,104 +1,93 @@
 /**
- * Shared ANSI keyboard layout used by registration / ghosting / stuck-key visualizers.
+ * Keyboard layouts as positioned keys, in key units (1u = one letter key).
+ * Shared by the 3D keyboard, its flat fallback and the key counters.
  */
-export const KEYBOARD_ROWS = [
-  [
-    { code: 'Escape', label: 'Esc', width: 1 },
-    { code: 'F1', label: 'F1', width: 1 },
-    { code: 'F2', label: 'F2', width: 1 },
-    { code: 'F3', label: 'F3', width: 1 },
-    { code: 'F4', label: 'F4', width: 1 },
-    { code: 'F5', label: 'F5', width: 1 },
-    { code: 'F6', label: 'F6', width: 1 },
-    { code: 'F7', label: 'F7', width: 1 },
-    { code: 'F8', label: 'F8', width: 1 },
-    { code: 'F9', label: 'F9', width: 1 },
-    { code: 'F10', label: 'F10', width: 1 },
-    { code: 'F11', label: 'F11', width: 1 },
-    { code: 'F12', label: 'F12', width: 1 },
-  ],
-  [
-    { code: 'Backquote', label: '`', width: 1 },
-    { code: 'Digit1', label: '1', width: 1 },
-    { code: 'Digit2', label: '2', width: 1 },
-    { code: 'Digit3', label: '3', width: 1 },
-    { code: 'Digit4', label: '4', width: 1 },
-    { code: 'Digit5', label: '5', width: 1 },
-    { code: 'Digit6', label: '6', width: 1 },
-    { code: 'Digit7', label: '7', width: 1 },
-    { code: 'Digit8', label: '8', width: 1 },
-    { code: 'Digit9', label: '9', width: 1 },
-    { code: 'Digit0', label: '0', width: 1 },
-    { code: 'Minus', label: '-', width: 1 },
-    { code: 'Equal', label: '=', width: 1 },
-    { code: 'Backspace', label: 'Bksp', width: 2 },
-  ],
-  [
-    { code: 'Tab', label: 'Tab', width: 1.5 },
-    { code: 'KeyQ', label: 'Q', width: 1 },
-    { code: 'KeyW', label: 'W', width: 1 },
-    { code: 'KeyE', label: 'E', width: 1 },
-    { code: 'KeyR', label: 'R', width: 1 },
-    { code: 'KeyT', label: 'T', width: 1 },
-    { code: 'KeyY', label: 'Y', width: 1 },
-    { code: 'KeyU', label: 'U', width: 1 },
-    { code: 'KeyI', label: 'I', width: 1 },
-    { code: 'KeyO', label: 'O', width: 1 },
-    { code: 'KeyP', label: 'P', width: 1 },
-    { code: 'BracketLeft', label: '[', width: 1 },
-    { code: 'BracketRight', label: ']', width: 1 },
-    { code: 'Backslash', label: '\\', width: 1.5 },
-  ],
-  [
-    { code: 'CapsLock', label: 'Caps', width: 1.8 },
-    { code: 'KeyA', label: 'A', width: 1 },
-    { code: 'KeyS', label: 'S', width: 1 },
-    { code: 'KeyD', label: 'D', width: 1 },
-    { code: 'KeyF', label: 'F', width: 1 },
-    { code: 'KeyG', label: 'G', width: 1 },
-    { code: 'KeyH', label: 'H', width: 1 },
-    { code: 'KeyJ', label: 'J', width: 1 },
-    { code: 'KeyK', label: 'K', width: 1 },
-    { code: 'KeyL', label: 'L', width: 1 },
-    { code: 'Semicolon', label: ';', width: 1 },
-    { code: 'Quote', label: "'", width: 1 },
-    { code: 'Enter', label: 'Enter', width: 2.2 },
-  ],
-  [
-    { code: 'ShiftLeft', label: 'Shift', width: 2.3 },
-    { code: 'KeyZ', label: 'Z', width: 1 },
-    { code: 'KeyX', label: 'X', width: 1 },
-    { code: 'KeyC', label: 'C', width: 1 },
-    { code: 'KeyV', label: 'V', width: 1 },
-    { code: 'KeyB', label: 'B', width: 1 },
-    { code: 'KeyN', label: 'N', width: 1 },
-    { code: 'KeyM', label: 'M', width: 1 },
-    { code: 'Comma', label: ',', width: 1 },
-    { code: 'Period', label: '.', width: 1 },
-    { code: 'Slash', label: '/', width: 1 },
-    { code: 'ShiftRight', label: 'Shift', width: 2.5 },
-  ],
-  [
-    { code: 'ControlLeft', label: 'Ctrl', width: 1.4 },
-    { code: 'MetaLeft', label: 'Win', width: 1.2 },
-    { code: 'AltLeft', label: 'Alt', width: 1.2 },
-    { code: 'Space', label: 'Space', width: 6 },
-    { code: 'AltRight', label: 'Alt', width: 1.2 },
-    { code: 'MetaRight', label: 'Win', width: 1.2 },
-    { code: 'ContextMenu', label: 'Menu', width: 1.2 },
-    { code: 'ControlRight', label: 'Ctrl', width: 1.4 },
-  ],
+const isMac = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || '');
+
+const letters = (s) => [...s].map((c) => [`Key${c}`, c]);
+const digits = [...'1234567890'].map((d) => [`Digit${d}`, d]);
+
+// Entries are [code, label, width = 1].
+const NUMBER_ROW = [...digits, ['Minus', '-'], ['Equal', '='], ['Backspace', 'Bksp', 2]];
+const MODIFIERS = isMac
+  ? [['ControlLeft', 'Ctrl', 1.25], ['AltLeft', 'Opt', 1.25], ['MetaLeft', 'Cmd', 1.25], ['Space', 'Space', 6.25],
+     ['MetaRight', 'Cmd', 1.25], ['AltRight', 'Opt', 1.25], ['ContextMenu', 'Menu', 1.25], ['ControlRight', 'Ctrl', 1.25]]
+  : [['ControlLeft', 'Ctrl', 1.25], ['MetaLeft', 'Win', 1.25], ['AltLeft', 'Alt', 1.25], ['Space', 'Space', 6.25],
+     ['AltRight', 'Alt', 1.25], ['MetaRight', 'Win', 1.25], ['ContextMenu', 'Menu', 1.25], ['ControlRight', 'Ctrl', 1.25]];
+const LETTER_ROWS = [
+  [['Tab', 'Tab', 1.5], ...letters('QWERTYUIOP'), ['BracketLeft', '['], ['BracketRight', ']'], ['Backslash', '\\', 1.5]],
+  [['CapsLock', 'Caps', 1.75], ...letters('ASDFGHJKL'), ['Semicolon', ';'], ['Quote', "'"], ['Enter', 'Enter', 2.25]],
+  [['ShiftLeft', 'Shift', 2.25], ...letters('ZXCVBNM'), ['Comma', ','], ['Period', '.'], ['Slash', '/'], ['ShiftRight', 'Shift', 2.75]],
+  MODIFIERS,
+];
+const fKeys = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => [`F${from + i}`, `F${from + i}`]);
+
+/** Lays entries out left to right from (x, y). */
+function place(entries, x, y) {
+  let cursor = x;
+  return entries.map(([code, label, w = 1]) => {
+    const key = { code, label, x: cursor, y, w, h: 1 };
+    cursor += w;
+    return key;
+  });
+}
+
+const mainBlock = (y, corner) => [
+  ...place([corner, ...NUMBER_ROW], 0, y),
+  ...LETTER_ROWS.flatMap((row, i) => place(row, 0, y + 1 + i)),
 ];
 
-export const ARROW_ROWS = [
-  [{ code: 'ArrowUp', label: '↑', width: 1 }],
-  [
-    { code: 'ArrowLeft', label: '←', width: 1 },
-    { code: 'ArrowDown', label: '↓', width: 1 },
-    { code: 'ArrowRight', label: '→', width: 1 },
-  ],
+const ESC = ['Escape', 'Esc'];
+const GRAVE = ['Backquote', '`'];
+const SYSTEM_KEYS = isMac
+  ? fKeys(13, 15)
+  : [['PrintScreen', 'PrtSc'], ['ScrollLock', 'ScrLk'], ['Pause', 'Pause']];
+
+const TKL_KEYS = [
+  ...place([ESC], 0, 0),
+  ...place(fKeys(1, 4), 2, 0),
+  ...place(fKeys(5, 8), 6.5, 0),
+  ...place(fKeys(9, 12), 11, 0),
+  ...mainBlock(1.25, GRAVE),
+  ...place(SYSTEM_KEYS, 15.25, 0),
+  ...place([['Insert', 'Ins'], ['Home', 'Home'], ['PageUp', 'PgUp']], 15.25, 1.25),
+  ...place([['Delete', 'Del'], ['End', 'End'], ['PageDown', 'PgDn']], 15.25, 2.25),
+  ...place([['ArrowUp', '↑']], 16.25, 4.25),
+  ...place([['ArrowLeft', '←'], ['ArrowDown', '↓'], ['ArrowRight', '→']], 15.25, 5.25),
 ];
 
-export const TOTAL_KEYS =
-  KEYBOARD_ROWS.reduce((sum, r) => sum + r.length, 0) +
-  ARROW_ROWS.reduce((sum, r) => sum + r.length, 0);
+const pad = (s) => [...s].map((n) => [`Numpad${n}`, n]);
+const NUMPAD_KEYS = [
+  ...place([['NumLock', isMac ? 'Clear' : 'Num'], ['NumpadDivide', '/'], ['NumpadMultiply', '*'], ['NumpadSubtract', '-']], 18.5, 1.25),
+  ...place(pad('789'), 18.5, 2.25),
+  ...place(pad('456'), 18.5, 3.25),
+  ...place(pad('123'), 18.5, 4.25),
+  ...place([['Numpad0', '0', 2], ['NumpadDecimal', '.']], 18.5, 5.25),
+  { code: 'NumpadAdd', label: '+', x: 21.5, y: 2.25, w: 1, h: 2 },
+  { code: 'NumpadEnter', label: 'Enter', x: 21.5, y: 4.25, w: 1, h: 2 },
+];
+
+export const KEYBOARD_LAYOUTS = {
+  60: { name: '60%', width: 15, height: 5, keys: mainBlock(0, ESC) },
+  tkl: { name: 'TKL', width: 18.25, height: 6.25, keys: TKL_KEYS },
+  full: { name: 'Full size', width: 22.5, height: 6.25, keys: [...TKL_KEYS, ...NUMPAD_KEYS] },
+  /** Neutral board shown around the app until a size is known. */
+  compact: {
+    name: 'Compact',
+    width: 15,
+    height: 6,
+    keys: [
+      ...place([ESC, ...fKeys(1, 12)].map(([c, l]) => [c, l, 15 / 13]), 0, 0),
+      ...mainBlock(1, GRAVE),
+    ],
+  },
+};
+
+const TKL_ONLY =
+  /^(F\d+|Arrow(Up|Down|Left|Right)|Insert|Delete|Home|End|PageUp|PageDown|PrintScreen|ScrollLock|Pause)$/;
+
+/** Smallest size that has this key, or null when the key fits any board. */
+export function sizeForKey(code) {
+  if (/^Num(pad|Lock)/.test(code)) return 'full';
+  return TKL_ONLY.test(code) ? 'tkl' : null;
+}

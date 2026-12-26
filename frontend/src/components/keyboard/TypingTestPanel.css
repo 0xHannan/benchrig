@@ -2,7 +2,6 @@
   font-family: var(--mono);
   font-size: 1.05rem;
   line-height: 1.9;
-  letter-spacing: 0.02em;
   background: var(--bg-0);
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
@@ -19,11 +18,11 @@
 }
 .tc-wrong {
   color: var(--bad);
-  background: rgba(217, 101, 91, 0.18);
+  background: color-mix(in srgb, var(--bad) 16%, transparent);
   border-radius: 2px;
 }
 .tc-cursor {
-  color: var(--cream);
+  color: var(--ink);
   background: var(--accent);
   border-radius: 2px;
 }

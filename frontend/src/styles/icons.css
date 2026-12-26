@@ -1,0 +1,31 @@
+/* ── SVG icons (CSS mask → inherit currentColor, sized by font-size) ──
+   The masked SVG silhouette is painted with `currentColor`, so every icon
+   picks up its context's text colour (muted nav → blue when active, etc.).
+   Size with `font-size` on the host element (icon is 1em square). */
+.svg-icon {
+    display: inline-block;
+    width: 1em; height: 1em;
+    flex-shrink: 0;
+    background-color: currentColor;
+    vertical-align: -0.14em;
+    -webkit-mask: var(--ico) center / contain no-repeat;
+    mask: var(--ico) center / contain no-repeat;
+}
+.ico-dashboard { --ico: url(/icons/dashboard.svg); }
+.ico-network   { --ico: url(/icons/network.svg); }
+.ico-mouse     { --ico: url(/icons/mouse.svg); }
+.ico-keyboard  { --ico: url(/icons/keyboard.svg); }
+.ico-audio     { --ico: url(/icons/audio.svg); }
+.ico-monitor   { --ico: url(/icons/monitor.svg); }
+.ico-compute   { --ico: url(/icons/compute.svg); }
+.ico-article   { --ico: url(/icons/article.svg); }
+.ico-report    { --ico: url(/icons/report.svg); }
+.ico-forum     { --ico: url(/icons/forum.svg); }
+.ico-support   { --ico: url(/icons/support.svg); }
+.ico-signin    { --ico: url(/icons/sign-in.svg); }
+.ico-logo      { --ico: url(/icons/website-logo.svg); }
+.ico-sun       { --ico: url(/icons/sun.svg); }
+.ico-moon      { --ico: url(/icons/moon.svg); }
+
+.ico-speaker   { --ico: url(/icons/speaker.svg); }
+.ico-listener  { --ico: url(/icons/listener.svg); }

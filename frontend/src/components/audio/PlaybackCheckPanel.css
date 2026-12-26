@@ -5,7 +5,7 @@
   max-width: 520px;
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
-  background: radial-gradient(circle at 50% 45%, var(--pad-active-2), var(--bg-0));
+  background: radial-gradient(circle at 50% 45%, var(--pad-face), var(--bg-0));
 }
 .listener {
   position: absolute;
@@ -36,14 +36,14 @@
   color: var(--text-1);
   cursor: pointer;
   transition: all 0.1s ease;
-  font-size: 0.68rem;
+  font-size: 0.82rem;
 }
 .speaker:hover {
   border-color: var(--accent);
-  color: var(--cream);
+  color: var(--ink);
 }
 .speaker.on {
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  background: var(--accent);
   color: var(--text-on-accent);
   border-color: transparent;
   box-shadow: 0 0 16px var(--glow);

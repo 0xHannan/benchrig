@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
+import SuiteShell from '../components/shared/SuiteShell';
 import { useDiagnostics } from '../context/DiagnosticContext';
+import { live } from '../scene/director';
 import { detectHardware } from '../hardware/compute';
 import HardwarePanel from '../components/compute/HardwarePanel';
 import CpuBenchPanel from '../components/compute/CpuBenchPanel';
@@ -7,11 +9,14 @@ import GpuBenchPanel from '../components/compute/GpuBenchPanel';
 import MemoryBenchPanel from '../components/compute/MemoryBenchPanel';
 
 const TABS = [
-  { id: 1, name: 'Hardware', icon: '▥' },
-  { id: 2, name: 'CPU', icon: '⚙' },
-  { id: 3, name: 'GPU', icon: '✦' },
-  { id: 4, name: 'Memory', icon: '▦' },
+  { id: 1, name: 'Hardware' },
+  { id: 2, name: 'CPU' },
+  { id: 3, name: 'GPU' },
+  { id: 4, name: 'Memory' },
 ];
+
+/** The part shown for each test; the rest show the graphics card. */
+const PARTS = { 2: 'cpu', 4: 'ram' };
 
 export default function ComputeDiagPage() {
   const { setComputeState } = useDiagnostics();
@@ -22,36 +27,28 @@ export default function ComputeDiagPage() {
     setComputeState({ hardware: hw });
   }, [setComputeState]);
 
+  useEffect(() => {
+    live.computePart = PARTS[active] || 'gpu';
+    return () => {
+      live.computePart = 'gpu';
+    };
+  }, [active]);
+
   return (
     <>
-      <div className="page-intro">
-        <h1>Compute Benchmarks</h1>
-        <p>
-          Intensive CPU (multi-threaded), GPU (WebGL2 volumetric ray-marcher, Volume Shader style), and memory benchmarks with selectable presets. Scores are normalized and compared against reference hardware (approximate, Geekbench/relative-scaled).
-        </p>
-      </div>
-
-      <div className="tabbar" role="tablist" aria-label="Compute benchmark suites">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={t.id === active}
-            className={`tab ${t.id === active ? 'on' : ''}`}
-            onClick={() => setActive(t.id)}
-          >
-            <span className="tab-ico">{t.icon}</span> {t.name}
-          </button>
-        ))}
-      </div>
-
-      <div className="tab-body" key={active}>
+      <SuiteShell
+        title="Compute"
+        lede="CPU, GPU and memory benchmarks scored against reference hardware. The 3D scene pauses while they run."
+        label="Compute benchmark suites"
+        tests={TABS}
+        active={active}
+        onSelect={setActive}
+      >
         {active === 1 && <HardwarePanel />}
         {active === 2 && <CpuBenchPanel />}
         {active === 3 && <GpuBenchPanel />}
         {active === 4 && <MemoryBenchPanel />}
-      </div>
+      </SuiteShell>
     </>
   );
 }

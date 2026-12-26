@@ -57,7 +57,7 @@
 }
 .m-btn span {
   display: block;
-  font-size: 0.7rem;
+  font-size: 0.84rem;
   font-family: var(--mono);
   color: var(--text-1);
 }
@@ -83,10 +83,10 @@
 }
 .m-btn.lit,
 .m-side.lit {
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  background: var(--accent);
   color: var(--text-on-accent);
   box-shadow: 0 0 12px var(--glow);
 }
 .m-mid.lit {
-  background: var(--cream);
+  background: var(--ink);
 }

@@ -1,10 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
-import { KEYBOARD_ROWS, ARROW_ROWS } from '../../engines/keyboardLayout';
+import { useKeyboardSize } from '../../hooks/useKeyboardSize';
+import KeyboardSizePicker from './KeyboardSizePicker';
+import TestKeyboard from './TestKeyboard';
 
 export default function GhostingTestPanel() {
   const [focused, setFocused] = useState(false);
   const [held, setHeld] = useState(() => new Set());
   const elRef = useRef(null);
+  const { choice, detected } = useKeyboardSize();
 
   useEffect(() => {
     try {
@@ -39,9 +42,12 @@ export default function GhostingTestPanel() {
     <div className="card">
       <div className="panel-head">
         <h3>Ghosting Test</h3>
-        <button type="button" className="btn btn-ghost" onClick={() => setHeld(new Set())}>
-          Reset
-        </button>
+        <div className="test-toolbar">
+          <KeyboardSizePicker onPick={() => elRef.current?.focus()} />
+          <button type="button" className="btn btn-ghost" onClick={() => setHeld(new Set())}>
+            Reset
+          </button>
+        </div>
       </div>
 
       <div className={`kbd-focusbar ${focused ? 'active' : ''}`}>
@@ -53,6 +59,13 @@ export default function GhostingTestPanel() {
         </span>
       </div>
 
+      {choice === 'auto' && detected !== 'full' ? (
+        <p className="size-hint">
+          {detected ? 'Have a number pad? Press any key on it' : 'Press an arrow key, then a number pad key if you have one,'}{' '}
+          and the keyboard will match yours.
+        </p>
+      ) : null}
+
       <div
         ref={elRef}
         className="kbd-capture"
@@ -63,32 +76,7 @@ export default function GhostingTestPanel() {
         onBlur={() => setFocused(false)}
         onClick={() => elRef.current?.focus()}
       >
-        <div className="keyboard">
-          {KEYBOARD_ROWS.map((row, ri) => (
-            <div key={ri} className="krow">
-              {row.map((k) => (
-                <span
-                  key={k.code}
-                  className={`kcap ${held.has(k.code) ? 'down' : ''}`}
-                  style={{ flexGrow: k.width }}
-                >
-                  {k.label}
-                </span>
-              ))}
-            </div>
-          ))}
-          <div className="kbd-arrows">
-            {ARROW_ROWS.map((row, ri) => (
-              <div key={ri} className="krow" style={{ justifyContent: 'center' }}>
-                {row.map((k) => (
-                  <span key={k.code} className={`kcap ${held.has(k.code) ? 'down' : ''}`}>
-                    {k.label}
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
+        <TestKeyboard down={held} />
       </div>
 
       <p className="muted" style={{ marginTop: '.8rem' }}>

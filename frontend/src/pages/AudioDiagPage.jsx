@@ -1,14 +1,15 @@
 import { useState } from 'react';
+import SuiteShell from '../components/shared/SuiteShell';
 import PlaybackCheckPanel from '../components/audio/PlaybackCheckPanel';
 import BalanceCheckPanel from '../components/audio/BalanceCheckPanel';
 import MicLoopbackPanel from '../components/audio/MicLoopbackPanel';
 import EchoLatencyPanel from '../components/audio/EchoLatencyPanel';
 
 const TABS = [
-  { id: 1, name: 'Playback / Surround', icon: '🔊' },
-  { id: 2, name: 'Balance', icon: '↔' },
-  { id: 3, name: 'Microphone', icon: '🎤' },
-  { id: 4, name: 'Echo & Latency', icon: '⟲' },
+  { id: 1, name: 'Playback / Surround' },
+  { id: 2, name: 'Balance' },
+  { id: 3, name: 'Microphone' },
+  { id: 4, name: 'Echo & Latency' },
 ];
 
 export default function AudioDiagPage() {
@@ -16,34 +17,19 @@ export default function AudioDiagPage() {
 
   return (
     <>
-      <div className="page-intro">
-        <h1>Audio Diagnostics</h1>
-        <p>
-          Check speaker routing across stereo and surround layouts, stereo balance, microphone input with live playback, and echo or latency, all via the Web Audio API.
-        </p>
-      </div>
-
-      <div className="tabbar" role="tablist" aria-label="Audio diagnostic tests">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={t.id === active}
-            className={`tab ${t.id === active ? 'on' : ''}`}
-            onClick={() => setActive(t.id)}
-          >
-            <span className="tab-ico">{t.icon}</span> {t.name}
-          </button>
-        ))}
-      </div>
-
-      <div className="tab-body" key={active}>
+      <SuiteShell
+        title="Audio"
+        lede="Speaker routing, stereo balance, microphone input and round-trip latency."
+        label="Audio diagnostic tests"
+        tests={TABS}
+        active={active}
+        onSelect={setActive}
+      >
         {active === 1 && <PlaybackCheckPanel />}
         {active === 2 && <BalanceCheckPanel />}
         {active === 3 && <MicLoopbackPanel />}
         {active === 4 && <EchoLatencyPanel />}
-      </div>
+      </SuiteShell>
     </>
   );
 }

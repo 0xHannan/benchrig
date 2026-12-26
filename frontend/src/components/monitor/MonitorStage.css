@@ -1,4 +1,12 @@
 .mon-stage {
+  /* Controls stay dark in both themes so they never tint the pattern. */
+  --ink: #f6f8f9;
+  --text-0: #e3e8ec;
+  --text-1: #b0bac3;
+  --text-2: #9aa5af;
+  --surface-2: #2b323a;
+  --surface-3: #3a434d;
+  --border: rgba(220, 232, 244, 0.16);
   position: fixed;
   inset: 0;
   z-index: 9999;
@@ -32,7 +40,7 @@
 }
 .mon-name {
   font-weight: 700;
-  color: var(--cream);
+  color: var(--ink);
   font-size: 0.9rem;
 }
 .mon-cur {

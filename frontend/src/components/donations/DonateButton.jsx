@@ -48,7 +48,7 @@ export default function DonateButton() {
             BenchRig is built and maintained by a small, independent team in our own time, and we
             keep it completely free and ad-free. A donation — however small — genuinely means a lot:
             it helps cover hosting, lets us spend more hours building new diagnostics, and keeps the
-            platform growing for everyone. Thank you for even considering it. ♥
+            platform growing for everyone. Thank you for even considering it.
           </p>
         </div>
       </div>
@@ -103,7 +103,7 @@ export default function DonateButton() {
       {notice ? <p className="validation-message donate-err">{notice}</p> : null}
 
       <p className="muted donate-secure">
-        🔒 Payments are processed securely by <b>Stripe</b>. No account required, and BenchRig
+        Payments are processed securely by <b>Stripe</b>. No account required, and BenchRig
         never sees your card details.
       </p>
     </div>

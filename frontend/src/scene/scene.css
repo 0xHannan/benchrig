@@ -1,0 +1,12 @@
+.scene-layer {
+  inset: 0 0 auto 0;
+  height: 100vh;
+  height: 100lvh;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.scene-layer.is-ready { opacity: 1; }
+.scene-layer.is-fixed { position: fixed; }
+.scene-layer.is-header { position: absolute; }

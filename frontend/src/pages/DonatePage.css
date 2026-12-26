@@ -7,7 +7,7 @@
 
 .donate-faq-h { margin: 1.4rem 0 .4rem; }
 .donate-faq { margin: 0; }
-.donate-faq dt { font-weight: 600; color: var(--cream); font-size: .9rem; margin-top: .8rem; }
+.donate-faq dt { font-weight: 600; color: var(--ink); font-size: .9rem; margin-top: .8rem; }
 .donate-faq dd { margin: .2rem 0 0; color: var(--text-1); font-size: .86rem; line-height: 1.5; }
 
 @media (max-width: 900px) {
