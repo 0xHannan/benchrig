@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { live } from '../director';
-import { ACCENT, mats } from '../materials';
+import { mats, palette } from '../materials';
 
 const ANTENNAS = [-1.15, -0.4, 0.4, 1.15];
 const PACKETS = 48;
@@ -21,7 +21,7 @@ export default function Router() {
     () =>
       Array.from(
         { length: 5 },
-        () => new THREE.MeshStandardMaterial({ color: '#30130a', emissive: ACCENT, toneMapped: false })
+        () => new THREE.MeshStandardMaterial({ color: '#2a1a10', toneMapped: false })
       ),
     []
   );
@@ -33,7 +33,8 @@ export default function Router() {
     flow.current = THREE.MathUtils.damp(flow.current, target, 3, d);
     ledMats.forEach((m, i) => {
       const blink = Math.sin(t * (3 + i * 1.9) * (0.5 + flow.current * 3) + i * 2) > -0.2 ? 1 : 0.15;
-      m.emissiveIntensity = 2.6 * blink;
+      m.emissive.set(palette.glow);
+      m.emissiveIntensity = 2.2 * blink;
     });
     seeds.forEach((s, i) => {
       s.p = (s.p + d * flow.current * 0.75) % 1;

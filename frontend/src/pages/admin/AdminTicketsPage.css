@@ -1,12 +1,11 @@
 .atk-stats { display: flex; flex-wrap: wrap; gap: .7rem; margin-bottom: 1.2rem; }
 .atk-stat {
   display: flex; flex-direction: column; align-items: center; min-width: 78px;
-  padding: .6rem .9rem; border-radius: var(--r-md); border: 1px solid var(--border);
-  background: var(--surface-1); color: var(--text-1); cursor: pointer; transition: all .12s ease;
+  padding: .6rem .9rem; border-radius: var(--r-md); color: var(--text-1); cursor: pointer; transition: all .12s ease;
 }
 .atk-stat:hover { border-color: var(--accent); }
 .atk-stat.on { border-color: var(--accent); background: var(--surface-2); }
-.atk-stat-n { font-size: 1.3rem; font-weight: 700; color: var(--ink); }
+.atk-stat-n { font-size: 1.3rem; font-weight: 500; color: var(--ink); }
 .atk-stat-l { font-size: .82rem; text-transform: capitalize; }
 
 .atk { display: grid; grid-template-columns: 380px 1fr; gap: 1.4rem; align-items: start; }
@@ -16,8 +15,7 @@
 
 .atk-item {
   width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
-  padding: .8rem 1rem; border-radius: var(--r-md); border: 1px solid var(--border);
-  background: var(--surface-2); transition: border-color .12s ease;
+  padding: .8rem 1rem; border-radius: var(--r-md); transition: border-color .12s ease;
   display: flex; flex-direction: column; gap: .4rem;
 }
 .atk-item:hover { border-color: var(--accent); }

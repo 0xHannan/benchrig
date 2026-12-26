@@ -124,7 +124,7 @@
 }
 .st-num {
   font-size: 1.45rem;
-  font-weight: 750;
+  font-weight: 500;
   color: var(--ink);
   line-height: 1.1;
 }
@@ -174,14 +174,15 @@
 .speedtest .go-btn { position: absolute; bottom: 0; margin: 0; }
 .st-metric { background: none; border: 0; border-top: 2px solid var(--border-strong); border-radius: 0; padding: 1rem 0; align-items: flex-start; }
 .st-metric.on { background: none; box-shadow: none; border-color: var(--accent); }
-.st-num { font-size: clamp(2.2rem, 4vw, 3.6rem); font-weight: 680; }
+.st-num { font-size: clamp(2.2rem, 4vw, 3.6rem); font-weight: 500; }
 .st-num small { font-size: 0.95rem; letter-spacing: 0; }
 .st-label { font-size: 0.95rem; text-transform: none; letter-spacing: 0; }
 .st-ico { display: none; }
 .st-srv-name, .st-conn-label { text-transform: none; letter-spacing: 0; font-size: 0.92rem; }
-.go-btn { border: 0; background: var(--accent); font-family: var(--font); box-shadow: 0 14px 30px -12px var(--accent-deep), inset 0 2px 0 rgba(255,255,255,.35), inset 0 -4px 0 rgba(0,0,0,.14); }
+.go-btn { border: 0; font-family: var(--font); }
 .network-details { margin-top: calc(var(--nav-h) + 1rem); }
 @media (max-width: 819px) {
   .speedtest { grid-template-columns: minmax(0, 1fr); }
   .speedtest .st-metrics { grid-column: 1; grid-row: 2; }
 }
+@media (max-width: 600px) { .speedtest .go-btn { width: 76px; height: 76px; } }

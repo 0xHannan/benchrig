@@ -63,7 +63,7 @@ export default function KeyboardCanvas({ size, down, tested }) {
       <Studio theme={theme} />
       <directionalLight
         position={[-3, 5, 7]}
-        intensity={theme === 'dark' ? 1.7 : 1.9}
+        intensity={theme === 'dark' ? 1.5 : 1.8}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-normalBias={0.02}

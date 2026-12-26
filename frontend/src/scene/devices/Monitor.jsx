@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { live } from '../director';
-import { ACCENT, mats } from '../materials';
+import { mats } from '../materials';
 
 /** Screen content: a live scope trace, or the pattern of the selected monitor test. */
 const fragment = `
@@ -12,13 +12,13 @@ const fragment = `
   vec3 scope(vec2 uv) {
     vec2 p = uv * vec2(16.0, 9.0);
     vec2 g = 1.0 - clamp((0.5 - abs(fract(p) - 0.5)) / (fwidth(p) * 1.2), 0.0, 1.0);
-    vec3 c = vec3(0.012, 0.016, 0.022) + 0.02 * max(g.x, g.y);
+    vec3 c = vec3(0.014, 0.010, 0.008) + 0.02 * max(g.x, g.y);
     for (int i = 0; i < 5; i++) {
       float f = float(i);
       float env = exp(-pow((uv.x - 0.5) * 2.1, 2.0));
       float y = 0.5 + env * (0.24 - 0.035 * f) * sin(uv.x * (9.0 + f * 1.7) + t * (1.1 + f * 0.18) + f)
                     * cos(uv.x * 3.0 - t * 0.6);
-      vec3 col = mix(accent, vec3(1.0, 0.86, 0.72), f * 0.17);
+      vec3 col = mix(accent, vec3(1.0, 0.92, 0.78), f * 0.17);
       c += col * line(uv.y - y, 0.007) * (1.0 - f * 0.13);
       c += col * 0.05 / (1.0 + 260.0 * abs(uv.y - y));
     }
@@ -51,7 +51,7 @@ export default function Monitor() {
     () =>
       new THREE.ShaderMaterial({
         toneMapped: false,
-        uniforms: { t: { value: 0 }, mode: { value: 0 }, accent: { value: new THREE.Color(ACCENT) } },
+        uniforms: { t: { value: 0 }, mode: { value: 0 }, accent: { value: new THREE.Color('#d9a066') } },
         vertexShader:
           'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: fragment,

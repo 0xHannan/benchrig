@@ -5,12 +5,12 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import * as THREE from 'three';
 import { KEYBOARD_LAYOUTS } from '../../engines/keyboardLayout';
 import { live } from '../director';
-import { ACCENT, mats, palette } from '../materials';
+import { KEYS, mats } from '../materials';
 
 const PITCH = 0.3;
 const GAP = 0.034;
 const COLS = 12;
-const ACCENT_KEYS = new Set(['Escape', 'Enter']);
+const ACCENT_KEYS = new Set(['Enter']);
 
 const NONE = new Set();
 
@@ -38,7 +38,7 @@ function legendAtlas(keys) {
   ctx.textBaseline = 'middle';
   keys.forEach((k, i) => {
     if (k.code === 'Space') return;
-    ctx.font = `600 ${k.label.length > 2 ? 42 : 64}px Archivo, system-ui, sans-serif`;
+    ctx.font = `600 ${k.label.length > 2 ? 42 : 64}px Onest, system-ui, sans-serif`;
     ctx.fillText(k.label, ((i % COLS) + 0.5) * cell, (Math.floor(i / COLS) + 0.5) * cell);
   });
   const t = new THREE.CanvasTexture(c);
@@ -68,22 +68,22 @@ export default function Keyboard({ size = 'compact', input }) {
       depthWrite: false,
       uniforms: {
         map: { value: texture },
-        ink: { value: new THREE.Color() },
         grid: { value: new THREE.Vector2(COLS, rows) },
       },
       vertexShader: `
-        attribute float cell; uniform vec2 grid; varying vec2 vUv;
+        attribute float cell; uniform vec2 grid; varying vec2 vUv; varying vec3 vInk;
         void main() {
+          vInk = instanceColor;
           vec2 c = vec2(mod(cell, grid.x), floor(cell / grid.x));
           vUv = vec2((c.x + uv.x) / grid.x, 1.0 - (c.y + 1.0 - uv.y) / grid.y);
           gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: `
-        uniform sampler2D map; uniform vec3 ink; varying vec2 vUv;
+        uniform sampler2D map; varying vec2 vUv; varying vec3 vInk;
         void main() {
           float a = texture2D(map, vUv).a;
           if (a < 0.04) discard;
-          gl_FragColor = vec4(ink, a);
+          gl_FragColor = vec4(vInk, a);
           #include <colorspace_fragment>
         }`,
     });
@@ -108,7 +108,7 @@ export default function Keyboard({ size = 'compact', input }) {
   useFrame((_, dt) => {
     const d = Math.min(dt, 0.05);
     const { o, a, b } = tmp;
-    b.set(ACCENT);
+    b.set(KEYS.pressed);
     const held = input ? input.current.down : live.keys;
     const tested = input ? input.current.tested : NONE;
     keys.forEach((k, i) => {
@@ -124,13 +124,16 @@ export default function Keyboard({ size = 'compact', input }) {
       o.updateMatrix();
       legends.current.setMatrixAt(i, o.matrix);
       // Under test, colour only ever means "pressed" or "verified".
-      a.set(!input && ACCENT_KEYS.has(k.code) ? ACCENT : k.mod ? palette.keyMod : palette.key);
-      caps.current.setColorAt(i, a.lerp(b, Math.max(press[i], tested.has(k.code) ? 0.6 : 0)));
+      const accent = !input && ACCENT_KEYS.has(k.code);
+      const rest = accent ? KEYS.pressed : tested.has(k.code) ? KEYS.verified : k.mod ? KEYS.mod : KEYS.cap;
+      caps.current.setColorAt(i, a.set(rest).lerp(b, press[i]));
+      const inverted = accent || press[i] > 0.4;
+      legends.current.setColorAt(i, a.set(inverted ? KEYS.legendPressed : KEYS.legend));
     });
     caps.current.instanceMatrix.needsUpdate = true;
     caps.current.instanceColor.needsUpdate = true;
     legends.current.instanceMatrix.needsUpdate = true;
-    legendMat.uniforms.ink.value.set(palette.legend);
+    legends.current.instanceColor.needsUpdate = true;
   });
 
   const caseW = layout.width * PITCH + 0.28;
@@ -144,9 +147,6 @@ export default function Keyboard({ size = 'compact', input }) {
       </mesh>
       <instancedMesh ref={caps} args={[capGeo, mats.key, keys.length]} castShadow receiveShadow frustumCulled={false} />
       <instancedMesh ref={legends} args={[legendGeo, legendMat, keys.length]} frustumCulled={false} />
-      <mesh material={mats.accent} position={[caseW / 2 - 0.3, 0.1, -caseD / 2 - 0.03]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.05, 0.05, 0.16, 20]} />
-      </mesh>
     </group>
   );
 }

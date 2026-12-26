@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { live } from '../director';
-import { ACCENT, mats } from '../materials';
+import { mats, palette } from '../materials';
 
 const RINGS = 4;
 
@@ -22,7 +22,7 @@ export default function Headphones() {
       pad: new THREE.TubeGeometry(arc(1.0, 0.0, 0.62, Math.PI - 0.62), 48, 0.12, 16),
       ringMats: Array.from(
         { length: RINGS },
-        () => new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, depthWrite: false, toneMapped: false })
+        () => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false })
       ),
     };
   }, []);
@@ -32,6 +32,7 @@ export default function Headphones() {
     const t = clock.elapsedTime;
     ringMats.forEach((m, i) => {
       const p = (t * 0.7 + i / RINGS) % 1;
+      m.color.set(palette.glow);
       m.opacity = (1 - p) * level.current * 0.9;
       [0, 1].forEach((s) => {
         const mesh = rings.current[i * 2 + s];

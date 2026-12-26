@@ -156,7 +156,7 @@ export default function World({ theme }) {
       <Studio theme={theme} />
       <directionalLight
         ref={key}
-        intensity={theme === 'dark' ? 1.9 : 2.1}
+        intensity={theme === 'dark' ? 1.7 : 2.4}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}

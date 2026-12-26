@@ -23,9 +23,7 @@
 .sup-chip.on { background: var(--accent); color: var(--text-on-accent); border-color: transparent; }
 .sup-n { font-size: .82rem; opacity: .7; font-family: var(--mono); }
 
-.sup-card {
-  border: 1px solid var(--border); border-radius: var(--r-md);
-  background: var(--surface-2); overflow: hidden;
+.sup-card { border-radius: var(--r-md); overflow: hidden;
   transition: border-color .12s ease;
 }
 .sup-card.open { border-color: var(--accent); }

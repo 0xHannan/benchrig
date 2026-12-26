@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { director } from '../director';
-import { ACCENT, mats } from '../materials';
+import { mats, palette } from '../materials';
 
 const SIZE = 2.1;
 const PINS = 15;
@@ -13,10 +13,10 @@ function etching(threads) {
   const c = document.createElement('canvas');
   c.width = c.height = 512;
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#1b2026';
-  ctx.font = '700 74px Archivo, system-ui, sans-serif';
+  ctx.fillStyle = '#2c1e18';
+  ctx.font = '600 72px Onest, system-ui, sans-serif';
   ctx.fillText('BenchRig', 58, 170);
-  ctx.font = '500 34px Archivo, system-ui, sans-serif';
+  ctx.font = '500 34px Onest, system-ui, sans-serif';
   ctx.fillText(`${threads} threads`, 60, 226);
   ctx.beginPath();
   ctx.arc(420, 420, 24, 0, Math.PI * 2);
@@ -49,7 +49,7 @@ export default function Cpu() {
       ]),
       tileMats: Array.from(
         { length: threads },
-        () => new THREE.MeshStandardMaterial({ color: '#3a1509', emissive: ACCENT, toneMapped: false })
+        () => new THREE.MeshStandardMaterial({ color: '#2a1a10', toneMapped: false })
       ),
     };
   }, [threads]);
@@ -75,6 +75,7 @@ export default function Cpu() {
     lid.current.position.y = gap;
     base.current.position.y = -gap * 0.45;
     tileMats.forEach((m, i) => {
+      m.emissive.set(palette.glow);
       m.emissiveIntensity = 0.7 + 1.5 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.3 + i * 2.4), 3);
     });
   });

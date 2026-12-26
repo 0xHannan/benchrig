@@ -51,7 +51,7 @@
 .metric-value {
   margin-top: .55rem;
   font-size: 2.3rem;
-  font-weight: 680;
+  font-weight: 500;
   color: var(--ink);
   line-height: 1;
 }

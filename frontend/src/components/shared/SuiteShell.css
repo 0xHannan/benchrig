@@ -1,5 +1,5 @@
 .suite { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 1.4rem; align-items: start; perspective: 1600px; }
-.suite-tests { position: sticky; top: calc(var(--nav-h) + 1rem); display: flex; flex-direction: column; padding: 0.4rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-card); }
+.suite-tests { position: sticky; top: calc(var(--nav-h) + 1rem); display: flex; flex-direction: column; padding: 0.4rem; border-radius: var(--r-lg); }
 .suite-test { position: relative; padding: 0.62rem 0.95rem; border: 0; background: none; text-align: left; font: 550 0.95rem/1.25 var(--font); color: var(--text-1); cursor: pointer; white-space: nowrap; }
 .suite-test > span:last-child { position: relative; }
 .suite-test:hover { color: var(--ink); }

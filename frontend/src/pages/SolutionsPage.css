@@ -32,9 +32,7 @@
 .kb-card {
   text-align: left; cursor: pointer; font: inherit; color: inherit;
   display: flex; flex-direction: column;
-  padding: 1.2rem 1.4rem; border-radius: var(--r-md);
-  background: var(--surface-2);
-  border: 1px solid var(--border); transition: transform .12s ease, border-color .12s ease;
+  padding: 1.2rem 1.4rem; border-radius: var(--r-md); transition: transform .12s ease, border-color .12s ease;
 }
 .kb-card:hover { transform: translateY(-2px); border-color: var(--accent); }
 .kb-card h3 { margin: .6rem 0 .3rem; }

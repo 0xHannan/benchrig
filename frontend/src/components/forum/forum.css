@@ -1,8 +1,6 @@
 /* Forum components */
 .post-card {
-  display: block; padding: 1.2rem 1.4rem; border-radius: var(--r-md);
-  background: var(--surface-2);
-  border: 1px solid var(--border); text-decoration: none;
+  display: block; padding: 1.2rem 1.4rem; border-radius: var(--r-md); text-decoration: none;
   transition: transform .12s ease, border-color .12s ease;
 }
 .post-card:hover { transform: translateY(-2px); border-color: var(--accent); }
