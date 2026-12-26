@@ -1,0 +1,12 @@
+.suite { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 1.4rem; align-items: start; perspective: 1600px; }
+.suite-tests { position: sticky; top: calc(var(--nav-h) + 1rem); display: flex; flex-direction: column; padding: 0.4rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-card); }
+.suite-test { position: relative; padding: 0.62rem 0.95rem; border: 0; background: none; text-align: left; font: 550 0.95rem/1.25 var(--font); color: var(--text-1); cursor: pointer; white-space: nowrap; }
+.suite-test > span:last-child { position: relative; }
+.suite-test:hover { color: var(--ink); }
+.suite-test.on { color: var(--text-on-accent); font-weight: 650; }
+.suite-marker { position: absolute; inset: 0; border-radius: calc(var(--r-lg) - 0.4rem); background: var(--accent); }
+.suite-panel { transform-origin: 0 50%; min-width: 0; }
+@media (max-width: 819px) {
+  .suite { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+  .suite-tests { position: static; flex-direction: row; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); border-inline: 0; border-radius: 0; }
+}

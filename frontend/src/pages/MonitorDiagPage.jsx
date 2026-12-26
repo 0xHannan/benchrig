@@ -1,16 +1,33 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import SuiteShell from '../components/shared/SuiteShell';
 import { useDiagnostics } from '../context/DiagnosticContext';
 import { calculateRefreshRate, fromFrameDeltas } from '../engines/miscEngines';
 import { measureFrameDeltas } from '../hardware/monitor';
 import MonitorStage from '../components/monitor/MonitorStage';
 import MetricCard from '../components/shared/MetricCard';
+import { live, setScenePaused } from '../scene/director';
 import './MonitorDiagPage.css';
+
+/** Which pattern the 3D monitor previews for each test. */
+const SCREEN_PATTERN = {
+  DeadPixel: 1,
+  Uniformity: 2,
+  Gradient: 3,
+  Contrast: 4,
+  Sharpness: 5,
+  ViewingAngle: 3,
+  Backlight: 6,
+  Ghosting: 7,
+  RefreshBars: 7,
+  Gamma: 4,
+  ResponseTime: 7,
+};
 
 const TABS = [
   {
     id: 1,
     name: 'Dead Pixel',
-    icon: '▦',
     mode: 'DeadPixel',
     desc: 'Cycle solid colors fullscreen to find stuck (always-on) or dead (always-off) pixels.',
     tips: [
@@ -22,7 +39,6 @@ const TABS = [
   {
     id: 2,
     name: 'Uniformity',
-    icon: '▤',
     mode: 'Uniformity',
     desc: 'Solid mid-tones reveal brightness/color uniformity issues across the panel.',
     tips: [
@@ -34,7 +50,6 @@ const TABS = [
   {
     id: 3,
     name: 'Color & Gradients',
-    icon: '◧',
     mode: 'Gradient',
     desc: 'Smooth gradients expose colour banding and posterization.',
     tips: [
@@ -46,7 +61,6 @@ const TABS = [
   {
     id: 4,
     name: 'Contrast Ratio',
-    icon: '◐',
     mode: 'Contrast',
     desc: 'Near-black and near-white steps test shadow/highlight detail (black & white crush).',
     tips: [
@@ -58,7 +72,6 @@ const TABS = [
   {
     id: 5,
     name: 'Sharpness & Text',
-    icon: '✎',
     mode: 'Sharpness',
     desc: 'A 1-pixel checkerboard and text samples reveal softness or bad scaling.',
     tips: [
@@ -70,7 +83,6 @@ const TABS = [
   {
     id: 6,
     name: 'Viewing Angles',
-    icon: '◑',
     mode: 'ViewingAngle',
     desc: 'A uniform field + gradient to judge colour/brightness shift off-axis.',
     tips: [
@@ -82,7 +94,6 @@ const TABS = [
   {
     id: 7,
     name: 'Backlight Bleed',
-    icon: '◼',
     mode: 'Backlight',
     desc: 'Pure black in a dark room shows backlight bleed, clouding, and IPS glow.',
     tips: [
@@ -94,7 +105,6 @@ const TABS = [
   {
     id: 8,
     name: 'Ghosting & Motion',
-    icon: '↝',
     mode: 'Ghosting',
     desc: 'Moving blocks on light/dark rows reveal ghosting and motion blur.',
     tips: [
@@ -106,7 +116,6 @@ const TABS = [
   {
     id: 9,
     name: 'Refresh Rate',
-    icon: '⟳',
     mode: 'RefreshBars',
     desc: 'Measure the actual refresh rate your browser renders at, with frame jitter and dropped frames.',
     tips: [
@@ -118,7 +127,6 @@ const TABS = [
   {
     id: 10,
     name: 'Gamma',
-    icon: '◢',
     mode: 'Gamma',
     desc: 'Match the 1-pixel line blocks to the solid patches to read your display gamma.',
     tips: [
@@ -130,7 +138,6 @@ const TABS = [
   {
     id: 11,
     name: 'Response Time',
-    icon: '⚡',
     mode: 'ResponseTime',
     desc: 'A fast, sharp-edged moving box stresses pixel transitions (G2G) and overdrive.',
     tips: [
@@ -151,6 +158,19 @@ export default function MonitorDiagPage() {
   const [stats, setStats] = useState(null);
 
   const tab = TABS.find((t) => t.id === active) || TABS[0];
+
+  useEffect(() => {
+    live.screenPattern = SCREEN_PATTERN[tab.mode] || 0;
+    return () => {
+      live.screenPattern = 0;
+    };
+  }, [tab.mode]);
+
+  // Nothing else may draw while frames are being timed or a pattern is open.
+  useEffect(() => {
+    setScenePaused('monitor', measuring || Boolean(stageMode));
+    return () => setScenePaused('monitor', false);
+  }, [measuring, stageMode]);
 
   const launch = (mode) => {
     const found = TABS.find((t) => t.mode === mode);
@@ -203,29 +223,14 @@ export default function MonitorDiagPage() {
 
   return (
     <>
-      <div className="page-intro">
-        <h1>Monitor Diagnostics</h1>
-        <p>
-          Fullscreen test patterns for panel quality plus live refresh-rate analysis. Launch a test, inspect your screen, and press Esc (or Exit) to return.
-        </p>
-      </div>
-
-      <div className="tabbar" role="tablist" aria-label="Monitor diagnostic tests">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={t.id === active}
-            className={`tab ${t.id === active ? 'on' : ''}`}
-            onClick={() => setActive(t.id)}
-          >
-            <span className="tab-ico">{t.icon}</span> {t.name}
-          </button>
-        ))}
-      </div>
-
-      <div className="tab-body" key={active}>
+      <SuiteShell
+        title="Monitor"
+        lede="Fullscreen patterns for panel quality and a live refresh-rate reading. Press Esc to leave a pattern."
+        label="Monitor diagnostic tests"
+        tests={TABS}
+        active={active}
+        onSelect={setActive}
+      >
         <div className="card">
           <div className="panel-head">
             <h3>{tab.name}</h3>
@@ -303,9 +308,13 @@ export default function MonitorDiagPage() {
             </button>
           )}
         </div>
-      </div>
+      </SuiteShell>
 
-      {stageMode && <MonitorStage mode={stageMode} title={stageTitle} onExit={closeStage} />}
+      {stageMode &&
+        createPortal(
+          <MonitorStage mode={stageMode} title={stageTitle} onExit={closeStage} />,
+          document.body
+        )}
     </>
   );
 }
