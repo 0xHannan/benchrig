@@ -4,39 +4,51 @@ import * as THREE from 'three';
 import { director, live } from '../director';
 import Cpu from './Cpu';
 import Gpu from './Gpu';
+import Ram from './Ram';
 
-/** Swaps the graphics card for the processor with a spin when tests change. */
+const PARTS = ['gpu', 'cpu', 'ram'];
+
+/** Shows one part at a time, spinning the old one out and the new one in. */
 export default function Compute() {
-  const gpu = useRef();
-  const cpu = useRef();
-  const mix = useRef(0);
+  const groups = useRef({});
+  const shown = useRef('gpu');
+  const amount = useRef(1);
 
   useFrame((_, dt) => {
-    const target = live.computePart === 'cpu' ? 1 : 0;
-    mix.current = director.reducedMotion
-      ? target
-      : THREE.MathUtils.damp(mix.current, target, 5, Math.min(dt, 0.05));
-    const m = mix.current;
-    const g = Math.max(0.001, 1 - m * 2);
-    const c = Math.max(0.001, m * 2 - 1);
-    gpu.current.visible = g > 0.01;
-    cpu.current.visible = c > 0.01;
-    gpu.current.scale.setScalar(g);
-    cpu.current.scale.setScalar(c);
-    gpu.current.rotation.y = m * 3;
-    cpu.current.rotation.y = (m - 1) * 3;
+    const wanted = live.computePart;
+    const leaving = shown.current !== wanted;
+    if (director.reducedMotion) {
+      shown.current = wanted;
+      amount.current = 1;
+    } else {
+      amount.current = THREE.MathUtils.damp(amount.current, leaving ? 0 : 1, leaving ? 13 : 6, Math.min(dt, 0.05));
+      if (leaving && amount.current < 0.03) shown.current = wanted;
+    }
+    PARTS.forEach((part) => {
+      const group = groups.current[part];
+      group.visible = part === shown.current;
+      group.scale.setScalar(Math.max(0.001, amount.current));
+      group.rotation.y = (1 - amount.current) * (leaving ? 1.6 : -1.6);
+    });
   });
 
-  // Both scale about the visual centre of the device.
+  const keep = (part) => (el) => {
+    groups.current[part] = el;
+  };
+
+  // Everything scales about the visual centre of the device.
   return (
     <group position={[0, 0.88, 0]}>
-      <group ref={gpu}>
+      <group ref={keep('gpu')}>
         <group position={[0, -0.88, 0]}>
           <Gpu />
         </group>
       </group>
-      <group ref={cpu} visible={false}>
+      <group ref={keep('cpu')} visible={false}>
         <Cpu />
+      </group>
+      <group ref={keep('ram')} visible={false}>
+        <Ram />
       </group>
     </group>
   );

@@ -25,7 +25,7 @@ export const live = {
   throughput: 0,
   networkBusy: false,
   screenPattern: 0,
-  /** Which part the Compute page presents: 'gpu' or 'cpu'. */
+  /** Which part the Compute page presents: 'gpu', 'cpu' or 'ram'. */
   computePart: 'gpu',
 };
 

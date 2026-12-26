@@ -30,7 +30,7 @@ export const mats = {
   rubber: std(0.95, 0),
   key: std(0.55, 0.02),
   lid: new THREE.MeshStandardMaterial({ color: '#d8c9ab', roughness: 0.42, metalness: 0.6 }),
-  gold: new THREE.MeshStandardMaterial({ color: '#c99a4a', roughness: 0.3, metalness: 0.9 }),
+  gold: new THREE.MeshStandardMaterial({ color: '#d0a252', roughness: 0.35, metalness: 0.6, emissive: '#7a5418', emissiveIntensity: 0.35 }),
   /** Coloured details such as side buttons, dials and rings. */
   accent: std(0.45, 0.1),
   glow: new THREE.MeshStandardMaterial({ emissiveIntensity: 1.6, roughness: 0.4, toneMapped: false }),

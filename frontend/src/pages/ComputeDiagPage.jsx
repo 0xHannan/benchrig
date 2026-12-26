@@ -15,8 +15,8 @@ const TABS = [
   { id: 4, name: 'Memory' },
 ];
 
-/** CPU and Memory show the processor, the rest the graphics card. */
-const PROCESSOR_TESTS = new Set([2, 4]);
+/** The part shown for each test; the rest show the graphics card. */
+const PARTS = { 2: 'cpu', 4: 'ram' };
 
 export default function ComputeDiagPage() {
   const { setComputeState } = useDiagnostics();
@@ -28,7 +28,7 @@ export default function ComputeDiagPage() {
   }, [setComputeState]);
 
   useEffect(() => {
-    live.computePart = PROCESSOR_TESTS.has(active) ? 'cpu' : 'gpu';
+    live.computePart = PARTS[active] || 'gpu';
     return () => {
       live.computePart = 'gpu';
     };
