@@ -26,9 +26,9 @@ export default function SpeedGauge({ value = 0, max = 100, unit = 'Mbps', captio
       <svg viewBox="0 0 240 240" preserveAspectRatio="xMidYMid meet">
         <defs>
           <linearGradient id="sgGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="var(--ember-deep)" />
-            <stop offset="55%" stopColor="var(--ember)" />
-            <stop offset="100%" stopColor="var(--ember-2)" />
+            <stop offset="0%" stopColor="var(--accent-deep)" />
+            <stop offset="55%" stopColor="var(--accent)" />
+            <stop offset="100%" stopColor="var(--accent-2)" />
           </linearGradient>
         </defs>
         <path d={TRACK_PATH} className="sg-track" />
@@ -42,7 +42,7 @@ export default function SpeedGauge({ value = 0, max = 100, unit = 'Mbps', captio
       </svg>
       <div className="sg-readout">
         {caption && <div className="sg-caption">{caption}</div>}
-        <div className="sg-value mono">{Number(value || 0).toFixed(1)}</div>
+        <div className="sg-value">{Number(value || 0).toFixed(1)}</div>
         <div className="sg-unit">{unit}</div>
         {max > 0 && (
           <div className="sg-scale">

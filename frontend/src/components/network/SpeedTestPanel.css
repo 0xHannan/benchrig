@@ -21,10 +21,9 @@
   min-width: 240px;
 }
 .st-srv-icon {
-  color: var(--ember);
+  color: var(--accent);
   font-size: 1.05rem;
   line-height: 1.5;
-  filter: drop-shadow(0 0 8px var(--glow-soft));
   flex-shrink: 0;
 }
 .st-srv-text {
@@ -36,9 +35,7 @@
 .st-srv-name {
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--cream);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  color: var(--ink);
 }
 .st-srv-desc {
   color: var(--text-1);
@@ -76,7 +73,6 @@
   color: var(--text-on-accent);
   font-weight: 800;
   font-size: 1.15rem;
-  letter-spacing: 0.04em;
   cursor: pointer;
   box-shadow: 0 8px 26px var(--glow);
   transition: transform 0.12s ease, filter 0.12s ease;
@@ -110,7 +106,7 @@
 }
 .st-metric.on {
   border-color: var(--accent);
-  background: rgba(91, 155, 213, 0.12);
+  background: var(--glow-soft);
   box-shadow: 0 0 0 1px var(--accent) inset;
 }
 .st-metric > div {
@@ -123,15 +119,13 @@
 }
 .st-label {
   color: var(--text-2);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.84rem;
   font-weight: 700;
 }
 .st-num {
   font-size: 1.45rem;
   font-weight: 750;
-  color: var(--cream);
+  color: var(--ink);
   line-height: 1.1;
 }
 .st-num small {
@@ -156,14 +150,12 @@
   min-width: 120px;
 }
 .st-conn-label {
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.82rem;
   color: var(--text-2);
   font-weight: 700;
 }
 .st-conn-val {
-  color: var(--cream);
+  color: var(--ink);
   font-size: 0.88rem;
   font-weight: 600;
 }
@@ -171,4 +163,25 @@
   .st-metrics {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+/* Reading first: gauge and results lead, server settings follow. */
+.speedtest { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 1.2rem 2.4rem; align-items: center; }
+.speedtest .st-stage { position: relative; grid-row: 1; padding: 0; }
+.speedtest .st-metrics { grid-column: 2; grid-row: 1; grid-template-columns: 1fr 1fr; }
+.speedtest .st-custom-row, .speedtest .st-serverbar, .speedtest .st-foot { grid-column: 1 / -1; margin: 0; }
+.speedtest .speed-gauge { max-width: 360px; }
+.speedtest .go-btn { position: absolute; bottom: 0; margin: 0; }
+.st-metric { background: none; border: 0; border-top: 2px solid var(--border-strong); border-radius: 0; padding: 1rem 0; align-items: flex-start; }
+.st-metric.on { background: none; box-shadow: none; border-color: var(--accent); }
+.st-num { font-size: clamp(2.2rem, 4vw, 3.6rem); font-weight: 680; }
+.st-num small { font-size: 0.95rem; letter-spacing: 0; }
+.st-label { font-size: 0.95rem; text-transform: none; letter-spacing: 0; }
+.st-ico { display: none; }
+.st-srv-name, .st-conn-label { text-transform: none; letter-spacing: 0; font-size: 0.92rem; }
+.go-btn { border: 0; background: var(--accent); font-family: var(--font); box-shadow: 0 14px 30px -12px var(--accent-deep), inset 0 2px 0 rgba(255,255,255,.35), inset 0 -4px 0 rgba(0,0,0,.14); }
+.network-details { margin-top: calc(var(--nav-h) + 1rem); }
+@media (max-width: 819px) {
+  .speedtest { grid-template-columns: minmax(0, 1fr); }
+  .speedtest .st-metrics { grid-column: 1; grid-row: 2; }
 }

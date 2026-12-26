@@ -14,16 +14,14 @@
   border: 1px solid var(--border);
 }
 .lat-k {
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.82rem;
   color: var(--text-2);
   font-weight: 700;
 }
 .lat-v {
   font-size: 1.3rem;
   font-weight: 750;
-  color: var(--cream);
+  color: var(--ink);
   line-height: 1.1;
 }
 .lat-v small {
@@ -59,7 +57,7 @@
   align-items: flex-end;
   gap: 2px;
   height: 80px;
-  margin-top: 1rem;
+  margin-top: calc(var(--nav-h) + 1rem);
   padding: 0.4rem;
   background: var(--bg-0);
   border-radius: var(--r-sm);
@@ -67,7 +65,7 @@
 .bar {
   flex: 1;
   min-width: 2px;
-  background: linear-gradient(180deg, var(--accent-strong), var(--accent));
+  background: var(--accent);
   border-radius: 2px 2px 0 0;
   transition: height 0.2s ease;
 }

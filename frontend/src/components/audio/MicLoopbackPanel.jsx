@@ -111,7 +111,7 @@ export default function MicLoopbackPanel() {
               className={`btn ${loopback ? 'btn-primary' : 'btn-ghost'}`}
               onClick={toggleLoopback}
             >
-              {loopback ? '🔊 Hearing yourself' : 'Hear myself'}
+              {loopback ? 'Hearing yourself' : 'Hear myself'}
             </button>
           </div>
           {loopback && (

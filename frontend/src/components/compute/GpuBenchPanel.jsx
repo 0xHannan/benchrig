@@ -122,7 +122,7 @@ export default function GpuBenchPanel() {
         ) : (
           <>
             <div className="result-grid">
-              <MetricCard label="GPU score" value={g.score.toFixed(0)} icon="✦" />
+              <MetricCard label="GPU score" value={g.score.toFixed(0)} />
               <MetricCard label="Avg FPS" value={g.avgFps.toFixed(1)} unit="fps" />
               <MetricCard label="Resolution" value={g.resolution} />
               <MetricCard

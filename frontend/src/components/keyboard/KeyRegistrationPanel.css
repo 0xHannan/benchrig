@@ -23,7 +23,7 @@
   transition: all 0.06s ease;
 }
 .key.down {
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  background: var(--accent);
   color: var(--text-on-accent);
   border-color: transparent;
   box-shadow: 0 0 10px var(--glow);

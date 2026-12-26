@@ -138,12 +138,14 @@ export default function PlaybackCheckPanel() {
       {config === 'immersive' ? (
         <>
           <div className="speaker-room">
-            <div className="listener">🙂</div>
+            <div className="listener">
+              <span className="svg-icon ico-listener" aria-label="You" />
+            </div>
             {spinning && <div className="orbit" />}
           </div>
           <div className="test-toolbar" style={{ justifyContent: 'center' }}>
             <button type="button" className="btn btn-primary" onClick={playSpatial}>
-              ▶ Play orbiting sweep
+              Play orbiting sweep
             </button>
           </div>
           <p className="muted" style={{ textAlign: 'center', marginTop: '.6rem' }}>
@@ -153,7 +155,9 @@ export default function PlaybackCheckPanel() {
       ) : (
         <>
           <div className="speaker-room">
-            <div className="listener">🙂</div>
+            <div className="listener">
+              <span className="svg-icon ico-listener" aria-label="You" />
+            </div>
             {speakers.map((s) => (
               <button
                 key={s.label}
@@ -162,7 +166,7 @@ export default function PlaybackCheckPanel() {
                 style={{ left: `${s.x}%`, top: `${s.y}%` }}
                 onClick={() => playChannel(s.index)}
               >
-                <span className="sp-ico">{s.label === 'LFE' ? '🔈' : '🔊'}</span>
+                <span className="sp-ico svg-icon ico-speaker" aria-hidden="true" />
                 <span className="sp-lbl">{s.label}</span>
               </button>
             ))}
@@ -174,7 +178,7 @@ export default function PlaybackCheckPanel() {
               onClick={playAll}
               disabled={sequencing}
             >
-              {sequencing ? 'Testing…' : '▶ Test all channels'}
+              {sequencing ? 'Testing…' : 'Test all channels'}
             </button>
           </div>
         </>

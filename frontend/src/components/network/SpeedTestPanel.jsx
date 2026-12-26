@@ -246,7 +246,7 @@ export default function SpeedTestPanel() {
           <span className="st-ico">▼</span>
           <div>
             <span className="st-label">Download</span>
-            <span className="st-num mono">
+            <span className="st-num">
               {fmt(network.downloadMbps)}
               <small>Mbps</small>
             </span>
@@ -256,7 +256,7 @@ export default function SpeedTestPanel() {
           <span className="st-ico">▲</span>
           <div>
             <span className="st-label">Upload</span>
-            <span className="st-num mono">
+            <span className="st-num">
               {fmt(network.uploadMbps)}
               <small>Mbps</small>
             </span>
@@ -266,7 +266,7 @@ export default function SpeedTestPanel() {
           <span className="st-ico">⟳</span>
           <div>
             <span className="st-label">Ping</span>
-            <span className="st-num mono">
+            <span className="st-num">
               {fmt(network.pingMs)}
               <small>ms</small>
             </span>
@@ -276,7 +276,7 @@ export default function SpeedTestPanel() {
           <span className="st-ico">≈</span>
           <div>
             <span className="st-label">Jitter</span>
-            <span className="st-num mono">
+            <span className="st-num">
               {fmt(network.jitterMs)}
               <small>ms</small>
             </span>
