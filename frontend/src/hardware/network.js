@@ -215,7 +215,7 @@ export async function getServers() {
     lng: -122.4194,
   };
 
-  SERVERS = [defaultApiServer];
+  const list = [defaultApiServer];
 
   const cfg = await getJson('/network-servers.json');
   if (Array.isArray(cfg)) {
@@ -223,14 +223,14 @@ export async function getServers() {
     for (const s of cfg) {
       if (s?.url) {
         const norm = normalizeServer(s, 'cfg' + i++);
-        if (!SERVERS.some((existing) => existing.key === norm.key)) {
-          SERVERS.push(norm);
+        if (!list.some((existing) => existing.key === norm.key)) {
+          list.push(norm);
         }
       }
     }
   }
 
-  SERVERS.push({
+  list.push({
     key: 'cf',
     name: 'Cloudflare Edge',
     location: 'Auto - nearest edge',
@@ -239,6 +239,7 @@ export async function getServers() {
     lng: 0,
   });
 
+  SERVERS = list;
   return SERVERS;
 }
 
