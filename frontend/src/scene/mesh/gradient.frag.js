@@ -1,11 +1,13 @@
 /**
  * Soft mesh gradient: a few wide pools of warm colour drifting slowly into one
  * another, with broad folds of light across them like draped silk. Tones stay
- * close together so text reads anywhere on it.
+ * close together so text reads anywhere on it. A fine dot grid is draped over
+ * the folds: it bends with them, swelling on crests and fading in the shade.
  */
 export default `
 precision highp float;
 uniform vec2 res; uniform float t; uniform vec2 ptr; uniform float scroll; uniform float dark;
+uniform float px; uniform float side;
 
 float pool(vec2 p, vec2 c, float r) { vec2 d = p - c; return exp(-dot(d, d) / (r * r)); }
 
@@ -17,6 +19,8 @@ void main() {
   float aspect = res.x / res.y;
   vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
   float w = max(aspect, 1.0) * 0.5;
+
+  vec2 uvp = p;
 
   // A slow bend keeps the pools from reading as circles.
   p += 0.13 * vec2(sin(p.y * 2.3 + t * 0.11), cos(p.x * 1.9 - t * 0.09));
@@ -55,6 +59,18 @@ void main() {
   silk *= 0.62 + 0.38 * sin(q.x * 2.1 + q.y * 1.3 + t * 0.06 + 0.8);
   // On cream there is no headroom above, so the folds are mostly shade.
   col += dark > 0.5 ? silk * vec3(0.130, 0.107, 0.088) : (silk - 0.18) * vec3(0.105, 0.130, 0.165);
+
+  // Dots, laid out in CSS pixels and pushed around by the height of the cloth.
+  vec2 cell = gl_FragCoord.xy * px / 17.0 + silk * vec2(-1.5, 2.2);
+  float off = length(fract(cell) - 0.5) * 17.0;
+  float crest = smoothstep(-0.22, 0.42, silk);
+  float glow = pool(uvp, e, 0.30);
+  float radius = mix(0.55, 1.45, crest) + 0.45 * glow;
+  float dots = 1.0 - smoothstep(radius - 0.55, radius + 0.55, off);
+  // Quieter on the side that carries the text; side < -1.5 means everywhere.
+  float copy = side < -1.5 ? 1.0 : smoothstep(-0.12, 0.12, (uv.x - 0.5) * side);
+  dots *= (0.12 + 0.88 * crest + 0.35 * glow) * mix(1.0, 0.45, copy);
+  col = mix(col, dark > 0.5 ? vec3(0.90, 0.80, 0.66) : vec3(0.48, 0.34, 0.24), dots * (dark > 0.5 ? 0.32 : 0.52));
 
   // Dither, so the long ramps do not band.
   float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);

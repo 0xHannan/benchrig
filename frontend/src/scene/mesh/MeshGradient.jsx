@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { director, isMeasuring } from '../director';
+import { DEVICES, director, isMeasuring } from '../director';
 import fragment from './gradient.frag';
 
-/** The gradient has no fine detail, so it renders small and is scaled up. */
-const SCALE = 0.3;
-const MAX_PIXELS = 160000;
+/** Sharp enough for the dots, capped so large displays stay cheap. */
+const MAX_DPR = 1.5;
+const MAX_PIXELS = 2600000;
 const FRAME_MS = 1000 / 40;
-const UNIFORMS = ['res', 't', 'ptr', 'scroll', 'dark'];
+const UNIFORMS = ['res', 't', 'ptr', 'scroll', 'dark', 'px', 'side'];
 
 function createProgram(gl) {
   const compile = (type, src) => {
@@ -20,6 +20,16 @@ function createProgram(gl) {
   gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragment));
   gl.linkProgram(program);
   return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
+}
+
+/** Where the copy sits: -1 left, 1 right, -2 across the whole width. */
+function copySide() {
+  if (window.innerWidth < 820 || director.mode === 'hidden') return -2;
+  if (director.mode === 'auth') return 1;
+  if (director.mode !== 'journey') return -1;
+  const stop = Math.round(director.progress);
+  if (stop > DEVICES.length) return -2;
+  return stop === 0 || stop % 2 ? -1 : 1;
 }
 
 export default function MeshGradient({ theme }) {
@@ -47,7 +57,7 @@ export default function MeshGradient({ theme }) {
     const resize = () => {
       const w = window.innerWidth;
       const h = window.innerHeight;
-      const k = Math.min(SCALE, Math.sqrt(MAX_PIXELS / (w * h)));
+      const k = Math.min(window.devicePixelRatio || 1, MAX_DPR, Math.sqrt(MAX_PIXELS / (w * h)));
       el.width = Math.max(1, Math.round(w * k));
       el.height = Math.max(1, Math.round(h * k));
       gl.viewport(0, 0, el.width, el.height);
@@ -55,7 +65,7 @@ export default function MeshGradient({ theme }) {
     resize();
     window.addEventListener('resize', resize);
 
-    const s = { t: 20 + Math.random() * 200, x: 0, y: 0, scroll: 0, last: 0 };
+    const s = { t: 20 + Math.random() * 200, x: 0, y: 0, scroll: 0, side: copySide(), last: 0 };
     let raf = 0;
     let drawnStill = '';
 
@@ -70,15 +80,17 @@ export default function MeshGradient({ theme }) {
 
       if (director.reducedMotion) {
         // One still frame per theme and size.
-        const id = `${dark}|${el.width}x${el.height}`;
+        const side = copySide();
+        const id = `${dark}|${side}|${el.width}x${el.height}`;
         if (id === drawnStill) return;
         drawnStill = id;
-        Object.assign(s, { x: 0, y: 0, scroll: 0 });
+        Object.assign(s, { x: 0, y: 0, scroll: 0, side });
       } else {
         const k = 1 - Math.exp(-3 * dt);
         s.t += dt;
         s.x += (director.pointer.x - s.x) * k;
         s.y += (-director.pointer.y - s.y) * k;
+        s.side += (copySide() - s.side) * k;
         s.scroll += (window.scrollY / window.innerHeight - s.scroll) * k;
       }
       gl.uniform2f(u.res, el.width, el.height);
@@ -86,6 +98,8 @@ export default function MeshGradient({ theme }) {
       gl.uniform2f(u.ptr, s.x, s.y);
       gl.uniform1f(u.scroll, s.scroll);
       gl.uniform1f(u.dark, dark);
+      gl.uniform1f(u.px, window.innerWidth / el.width);
+      gl.uniform1f(u.side, s.side);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       el.classList.add('is-ready');
     };
