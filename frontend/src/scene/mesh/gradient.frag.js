@@ -1,12 +1,16 @@
 /**
  * Soft mesh gradient: a few wide pools of warm colour drifting slowly into one
- * another. Tones stay close together so text reads anywhere on it.
+ * another, with broad folds of light across them like draped silk. Tones stay
+ * close together so text reads anywhere on it.
  */
 export default `
 precision highp float;
 uniform vec2 res; uniform float t; uniform vec2 ptr; uniform float scroll; uniform float dark;
 
 float pool(vec2 p, vec2 c, float r) { vec2 d = p - c; return exp(-dot(d, d) / (r * r)); }
+
+/** Light on a fold: rises gently to a crest, then turns under more quickly. */
+float fold(float x) { float s = 0.5 + 0.5 * sin(x + 0.75 * sin(x)); return s * s - 0.4; }
 
 void main() {
   vec2 uv = gl_FragCoord.xy / res;
@@ -41,6 +45,16 @@ void main() {
     col = mix(col, vec3(0.992, 0.985, 0.955), 0.80 * pool(p, d, 0.58));
     col += vec3(0.030, 0.028, 0.024) * pool(p, e, 0.42);
   }
+
+  // Folds run along the diagonal and bend as they drift.
+  vec2 q = vec2(0.82 * p.x + 0.57 * p.y, -0.57 * p.x + 0.82 * p.y);
+  float bend = 0.50 * sin(q.x * 1.5 + t * 0.10) + 0.22 * sin(q.x * 3.3 + q.y * 1.6 - t * 0.08 + 1.3);
+  float silk = 0.65 * fold(q.y * 8.5 + bend * 3.4 + t * 0.12)
+             + 0.35 * fold(q.y * 15.0 - bend * 4.6 + q.x * 1.8 - t * 0.09 + 2.0);
+  // Folds gather in places and smooth out in others.
+  silk *= 0.62 + 0.38 * sin(q.x * 2.1 + q.y * 1.3 + t * 0.06 + 0.8);
+  // On cream there is no headroom above, so the folds are mostly shade.
+  col += dark > 0.5 ? silk * vec3(0.130, 0.107, 0.088) : (silk - 0.18) * vec3(0.105, 0.130, 0.165);
 
   // Dither, so the long ramps do not band.
   float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
