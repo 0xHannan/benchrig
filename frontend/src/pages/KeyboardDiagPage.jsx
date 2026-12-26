@@ -20,6 +20,9 @@ const TABS = [
   { id: 8, name: 'Special Keys' },
 ];
 
+/** Tests that show the 3D keyboard inside the panel. */
+const OWN_KEYBOARD = new Set([1, 6]);
+
 export default function KeyboardDiagPage() {
   const [active, setActive] = useState(1);
 
@@ -31,6 +34,7 @@ export default function KeyboardDiagPage() {
         label="Keyboard diagnostic tests"
         tests={TABS}
         active={active}
+        compact={OWN_KEYBOARD.has(active)}
         onSelect={setActive}
       >
         {active === 1 && <KeyRegistrationPanel />}

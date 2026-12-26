@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import * as THREE from 'three';
-import { KEYBOARD_ROWS } from '../../engines/keyboardLayout';
+import { ARROW_ROWS, KEYBOARD_ROWS } from '../../engines/keyboardLayout';
 import { live } from '../director';
 import { ACCENT, mats, palette } from '../materials';
 
@@ -12,8 +12,11 @@ const GAP = 0.034;
 const COLS = 12;
 const ACCENT_KEYS = new Set(['Escape', 'Enter']);
 
+const ARROW_X = 2.52;
+const NONE = new Set();
+
 /** Flattens the shared ANSI layout into positioned keys. */
-function buildKeys() {
+function buildKeys(arrows) {
   const span = 15;
   const keys = [];
   KEYBOARD_ROWS.forEach((row, r) => {
@@ -32,6 +35,19 @@ function buildKeys() {
       x += w;
     });
   });
+  if (arrows) {
+    ARROW_ROWS.forEach((row, r) =>
+      row.forEach((k, i) =>
+        keys.push({
+          ...k,
+          x: ARROW_X + (row.length === 1 ? 1 : i) * PITCH,
+          z: (r + 1.5) * PITCH,
+          w: PITCH - GAP,
+          mod: true,
+        })
+      )
+    );
+  }
   return keys;
 }
 
@@ -55,10 +71,16 @@ function legendAtlas(keys) {
   return { texture: t, rows };
 }
 
-export default function Keyboard() {
+/**
+ * @param {object} props
+ * @param {boolean} [props.arrows] adds the arrow cluster and dial (full test layout)
+ * @param {{current: {down: Set<string>, tested: Set<string>}}} [props.input]
+ *   key state to display; defaults to the live global keyboard
+ */
+export default function Keyboard({ arrows = false, input }) {
   const caps = useRef();
   const legends = useRef();
-  const keys = useMemo(buildKeys, []);
+  const keys = useMemo(() => buildKeys(arrows), [arrows]);
   const press = useMemo(() => new Float32Array(keys.length), [keys]);
   const capGeo = useMemo(() => new RoundedBoxGeometry(1, 0.17, PITCH - GAP, 3, 0.035), []);
   const tmp = useMemo(() => ({ o: new THREE.Object3D(), a: new THREE.Color(), b: new THREE.Color() }), []);
@@ -111,8 +133,10 @@ export default function Keyboard() {
     const d = Math.min(dt, 0.05);
     const { o, a, b } = tmp;
     b.set(ACCENT);
+    const held = input ? input.current.down : live.keys;
+    const tested = input ? input.current.tested : NONE;
     keys.forEach((k, i) => {
-      const down = live.keys.has(k.code);
+      const down = held.has(k.code);
       press[i] = THREE.MathUtils.damp(press[i], down ? 1 : 0, down ? 48 : 13, d);
       const y = 0.3 - press[i] * 0.085;
       o.position.set(k.x, y, k.z);
@@ -123,8 +147,9 @@ export default function Keyboard() {
       o.scale.set(1, 1, 1);
       o.updateMatrix();
       legends.current.setMatrixAt(i, o.matrix);
-      a.set(ACCENT_KEYS.has(k.code) ? ACCENT : k.mod ? palette.keyMod : palette.key);
-      caps.current.setColorAt(i, a.lerp(b, press[i]));
+      // Under test, colour only ever means "pressed" or "verified".
+      a.set(!input && ACCENT_KEYS.has(k.code) ? ACCENT : k.mod ? palette.keyMod : palette.key);
+      caps.current.setColorAt(i, a.lerp(b, Math.max(press[i], tested.has(k.code) ? 0.6 : 0)));
     });
     caps.current.instanceMatrix.needsUpdate = true;
     caps.current.instanceColor.needsUpdate = true;
@@ -132,17 +157,30 @@ export default function Keyboard() {
     legendMat.uniforms.ink.value.set(palette.legend);
   });
 
+  const caseW = arrows ? 5.84 : 4.78;
+  const caseX = arrows ? 0.53 : 0;
+
   return (
-    <group>
-      <RoundedBox args={[4.78, 0.26, 2.12]} radius={0.09} smoothness={4} material={mats.shell} position={[0, 0.1, -0.02]} castShadow receiveShadow />
-      <mesh material={mats.body} position={[0, 0.222, -0.02]}>
-        <boxGeometry args={[4.58, 0.02, 1.93]} />
+    <group position={[-caseX, 0, 0]}>
+      <RoundedBox args={[caseW, 0.26, 2.12]} radius={0.09} smoothness={4} material={mats.shell} position={[caseX, 0.1, -0.02]} castShadow receiveShadow />
+      <mesh material={mats.body} position={[caseX, 0.222, -0.02]}>
+        <boxGeometry args={[caseW - 0.2, 0.02, 1.93]} />
       </mesh>
       <instancedMesh ref={caps} args={[capGeo, mats.key, keys.length]} castShadow receiveShadow frustumCulled={false} />
       <instancedMesh ref={legends} args={[legendGeo, legendMat, keys.length]} frustumCulled={false} />
       <mesh material={mats.accent} position={[2.08, 0.1, -1.09]} rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.05, 0.05, 0.16, 20]} />
       </mesh>
+      {arrows ? (
+        <group position={[ARROW_X + PITCH, 0.3, -0.52]}>
+          <mesh material={mats.metal} castShadow>
+            <cylinderGeometry args={[0.27, 0.29, 0.2, 56]} />
+          </mesh>
+          <mesh material={mats.accent} position={[0, 0.102, -0.17]}>
+            <boxGeometry args={[0.03, 0.012, 0.12]} />
+          </mesh>
+        </group>
+      ) : null}
     </group>
   );
 }

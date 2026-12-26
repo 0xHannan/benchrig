@@ -1,0 +1,13 @@
+.test-keyboard {
+  aspect-ratio: 2.35;
+  width: 100%;
+  max-height: 62vh;
+  border-radius: var(--r-md);
+  background: radial-gradient(80% 90% at 50% 38%, var(--stage-hi), var(--stage-lo));
+  overflow: hidden;
+  cursor: pointer;
+}
+.test-keyboard canvas { animation: fade-in 0.7s var(--ease) both; }
+@media (max-width: 600px) {
+  .test-keyboard { aspect-ratio: 1.9; }
+}

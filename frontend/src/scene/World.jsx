@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { DEVICES, director } from './director';
 import { PALETTES, applyPalette } from './materials';
 import { SPEC, buildShots } from './shots';
+import Studio from './Studio';
 import Mouse from './devices/Mouse';
 import Keyboard from './devices/Keyboard';
 import Monitor from './devices/Monitor';
@@ -153,13 +153,7 @@ export default function World({ theme }) {
 
   return (
     <>
-      <Environment key={theme} resolution={256} frames={1}>
-        <color attach="background" args={[theme === 'dark' ? '#0b0d10' : '#aeb6bd']} />
-        <Lightformer form="rect" intensity={theme === 'dark' ? 5 : 3.4} position={[0, 7, 3]} rotation={[Math.PI / 2, 0, 0]} scale={[11, 5, 1]} />
-        <Lightformer form="rect" intensity={theme === 'dark' ? 3.2 : 2} position={[-8, 2, 4]} rotation={[0, Math.PI / 2.4, 0]} scale={[5, 9, 1]} />
-        <Lightformer form="rect" intensity={theme === 'dark' ? 2.4 : 1.4} color="#ffc9b0" position={[8, 1, 1]} rotation={[0, -Math.PI / 2, 0]} scale={[3, 8, 1]} />
-        <Lightformer form="rect" intensity={1.6} position={[0, 1, -9]} scale={[14, 2, 1]} />
-      </Environment>
+      <Studio theme={theme} />
       <directionalLight
         ref={key}
         intensity={theme === 'dark' ? 1.9 : 2.1}

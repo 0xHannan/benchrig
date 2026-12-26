@@ -6,9 +6,10 @@ const EASE = [0.16, 1, 0.3, 1];
 
 /**
  * Frame shared by every diagnostic page: title beside the 3D device, the list
- * of tests, and the selected test.
+ * of tests, and the selected test. `compact` is for tests that bring their own
+ * 3D device: it shortens the header and hides the one behind it.
  */
-export default function SuiteShell({ title, lede, label, tests, active, onSelect, children }) {
+export default function SuiteShell({ title, lede, label, tests, active, onSelect, compact, children }) {
   const list = useRef(null);
 
   const onKeyDown = (e) => {
@@ -23,7 +24,7 @@ export default function SuiteShell({ title, lede, label, tests, active, onSelect
 
   return (
     <>
-      <div className="page-intro">
+      <div className={`page-intro ${compact ? 'is-compact' : ''}`}>
         <h1>{title}</h1>
         <p>{lede}</p>
       </div>

@@ -1,42 +1,33 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+
+const root = document.documentElement;
+const read = () => (root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+
+/** The theme lives on <html>, so every component using this hook stays in sync. */
+function subscribe(onChange) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  return () => observer.disconnect();
+}
 
 export function useTheme() {
-  const getInitial = () => {
-    if (typeof window !== 'undefined' && window.BenchRigTheme) {
-      return window.BenchRigTheme.get();
-    }
-    return document.documentElement.getAttribute('data-theme') || 'light';
-  };
-
-  const [theme, setThemeState] = useState(getInitial);
-
-  useEffect(() => {
-    setThemeState(getInitial());
-  }, []);
+  const theme = useSyncExternalStore(subscribe, read);
 
   const setTheme = useCallback((next) => {
     const resolved = next === 'dark' ? 'dark' : 'light';
     if (window.BenchRigTheme) {
       window.BenchRigTheme.set(resolved);
-    } else {
-      document.documentElement.setAttribute('data-theme', resolved);
-      try {
-        localStorage.setItem('benchrig-theme', resolved);
-      } catch {
-        /* ignore */
-      }
+      return;
     }
-    setThemeState(resolved);
+    root.setAttribute('data-theme', resolved);
+    try {
+      localStorage.setItem('benchrig-theme', resolved);
+    } catch {
+      /* private mode */
+    }
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    setTheme(theme === 'dark' ? 'light' : 'dark');
-  }, [theme, setTheme]);
+  const toggleTheme = useCallback(() => setTheme(read() === 'dark' ? 'light' : 'dark'), [setTheme]);
 
-  return {
-    theme,
-    isDark: theme === 'dark',
-    setTheme,
-    toggleTheme,
-  };
+  return { theme, isDark: theme === 'dark', setTheme, toggleTheme };
 }

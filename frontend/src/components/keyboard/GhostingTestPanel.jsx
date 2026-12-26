@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { KEYBOARD_ROWS, ARROW_ROWS } from '../../engines/keyboardLayout';
+import TestKeyboard from './TestKeyboard';
 
 export default function GhostingTestPanel() {
   const [focused, setFocused] = useState(false);
@@ -63,32 +63,7 @@ export default function GhostingTestPanel() {
         onBlur={() => setFocused(false)}
         onClick={() => elRef.current?.focus()}
       >
-        <div className="keyboard">
-          {KEYBOARD_ROWS.map((row, ri) => (
-            <div key={ri} className="krow">
-              {row.map((k) => (
-                <span
-                  key={k.code}
-                  className={`kcap ${held.has(k.code) ? 'down' : ''}`}
-                  style={{ flexGrow: k.width }}
-                >
-                  {k.label}
-                </span>
-              ))}
-            </div>
-          ))}
-          <div className="kbd-arrows">
-            {ARROW_ROWS.map((row, ri) => (
-              <div key={ri} className="krow" style={{ justifyContent: 'center' }}>
-                {row.map((k) => (
-                  <span key={k.code} className={`kcap ${held.has(k.code) ? 'down' : ''}`}>
-                    {k.label}
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
+        <TestKeyboard down={held} />
       </div>
 
       <p className="muted" style={{ marginTop: '.8rem' }}>

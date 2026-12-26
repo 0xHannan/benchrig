@@ -1,35 +1,14 @@
-import { Component, Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useDiagnostics } from '../context/DiagnosticContext';
 import { director, live, setScenePaused, shotForPath } from './director';
+import SceneBoundary from './SceneBoundary';
+import { hasWebGL } from './webgl';
 import './scene.css';
 
 const SceneCanvas = lazy(() => import('./SceneCanvas'));
 
 const BUTTONS = ['left', 'middle', 'right'];
-
-function hasWebGL() {
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    gl?.getExtension('WEBGL_lose_context')?.loseContext();
-    return Boolean(gl);
-  } catch {
-    return false;
-  }
-}
-
-/** The scene is decoration: if WebGL fails, the app carries on without it. */
-class SceneBoundary extends Component {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
 
 function useHardwareInput() {
   useEffect(() => {
