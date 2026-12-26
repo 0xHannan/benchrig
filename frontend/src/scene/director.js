@@ -25,6 +25,8 @@ export const live = {
   throughput: 0,
   networkBusy: false,
   screenPattern: 0,
+  /** Which part the Compute page presents: 'gpu' or 'cpu'. */
+  computePart: 'gpu',
 };
 
 const pauseReasons = new Set();

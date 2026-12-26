@@ -25,6 +25,8 @@ export const mats = {
   metal: std(0.22, 0.95),
   rubber: std(0.95, 0),
   key: std(0.55, 0.02),
+  lid: new THREE.MeshStandardMaterial({ color: '#c6cdd3', roughness: 0.42, metalness: 0.6 }),
+  gold: new THREE.MeshStandardMaterial({ color: '#c99a4a', roughness: 0.3, metalness: 0.9 }),
   accent: new THREE.MeshStandardMaterial({ color: ACCENT, roughness: 0.5, metalness: 0.05, envMapIntensity: 0.45 }),
   glow: new THREE.MeshStandardMaterial({
     color: ACCENT, emissive: ACCENT, emissiveIntensity: 2.2, roughness: 0.4, toneMapped: false,

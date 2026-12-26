@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import SuiteShell from '../components/shared/SuiteShell';
 import { useDiagnostics } from '../context/DiagnosticContext';
+import { live } from '../scene/director';
 import { detectHardware } from '../hardware/compute';
 import HardwarePanel from '../components/compute/HardwarePanel';
 import CpuBenchPanel from '../components/compute/CpuBenchPanel';
@@ -14,6 +15,9 @@ const TABS = [
   { id: 4, name: 'Memory' },
 ];
 
+/** CPU and Memory show the processor, the rest the graphics card. */
+const PROCESSOR_TESTS = new Set([2, 4]);
+
 export default function ComputeDiagPage() {
   const { setComputeState } = useDiagnostics();
   const [active, setActive] = useState(1);
@@ -22,6 +26,13 @@ export default function ComputeDiagPage() {
     const hw = detectHardware();
     setComputeState({ hardware: hw });
   }, [setComputeState]);
+
+  useEffect(() => {
+    live.computePart = PROCESSOR_TESTS.has(active) ? 'cpu' : 'gpu';
+    return () => {
+      live.computePart = 'gpu';
+    };
+  }, [active]);
 
   return (
     <>

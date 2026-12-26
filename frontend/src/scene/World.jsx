@@ -10,7 +10,7 @@ import RigKeyboard from './devices/RigKeyboard';
 import Monitor from './devices/Monitor';
 import Headphones from './devices/Headphones';
 import Router from './devices/Router';
-import Gpu from './devices/Gpu';
+import Compute from './devices/Compute';
 
 const MODELS = {
   network: Router,
@@ -18,7 +18,7 @@ const MODELS = {
   keyboard: RigKeyboard,
   audio: Headphones,
   monitor: Monitor,
-  compute: Gpu,
+  compute: Compute,
 };
 
 const { damp, lerp, smoothstep, clamp } = THREE.MathUtils;
