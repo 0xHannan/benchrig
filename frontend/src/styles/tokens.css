@@ -1,0 +1,94 @@
+/* BenchRig design tokens. Studio greys, one signal orange, wide grotesque type. */
+:root {
+  color-scheme: light;
+
+  --bg: #d9dde0;
+  --bg-0: #dde1e4;
+  --surface-1: #e6e9eb;
+  --surface-2: #f5f7f8;
+  --surface-3: #d9dee2;
+  --stage-hi: #f1f3f4;
+  --stage-lo: #c2c9ce;
+
+  --ink: #0f1317;
+  --text-0: #20272d;
+  --text-1: #434d56;
+  --text-2: #5c6771;
+
+  --accent: #ff5a1f;
+  --accent-2: #ff8a5c;
+  --accent-deep: #e0430a;
+  --accent-strong: #a83204;
+  --text-on-accent: #1c0a02;
+
+  --ok: #17734a;
+  --warn: #8a5a00;
+  --bad: #b9243a;
+
+  --border: rgba(20, 30, 40, 0.13);
+  --border-strong: rgba(20, 30, 40, 0.26);
+  --hover-tint: rgba(20, 30, 40, 0.06);
+  --track: rgba(20, 30, 40, 0.12);
+  --glow: rgba(255, 90, 31, 0.34);
+  --glow-soft: rgba(255, 90, 31, 0.2);
+  --glass: rgba(245, 247, 248, 0.78);
+  --veil-strong: rgba(245, 247, 248, 0.92);
+  --veil-soft: rgba(245, 247, 248, 0.7);
+  --input-focus-bg: #ffffff;
+  --pad-face: #eef1f2;
+  --pad-active-1: #ffe3d8;
+  --pad-active-2: #ffcdb9;
+  --shadow-card: 0 1px 1px rgba(20, 30, 40, 0.05), 0 18px 36px -24px rgba(20, 30, 40, 0.35);
+  --shadow-pop: 0 30px 70px -24px rgba(20, 30, 40, 0.5);
+
+  --r-sm: 9px;
+  --r-md: 14px;
+  --r-lg: 22px;
+  --r-pill: 999px;
+
+  --nav-h: 72px;
+  --gutter: clamp(1.1rem, 4vw, 4rem);
+  --stage-h: clamp(290px, 44vh, 440px);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --font: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font);
+  --mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #14171b;
+  --bg-0: #0f1215;
+  --surface-1: #20252b;
+  --surface-2: #1b1f24;
+  --surface-3: #2b323a;
+  --stage-hi: #2a3037;
+  --stage-lo: #0e1114;
+
+  --ink: #f6f8f9;
+  --text-0: #e3e8ec;
+  --text-1: #b0bac3;
+  --text-2: #8d98a3;
+
+  --accent-strong: #ff9870;
+
+  --ok: #4cc98c;
+  --warn: #e9ae45;
+  --bad: #ff7a8a;
+
+  --border: rgba(220, 232, 244, 0.11);
+  --border-strong: rgba(220, 232, 244, 0.22);
+  --hover-tint: rgba(220, 232, 244, 0.07);
+  --track: rgba(220, 232, 244, 0.13);
+  --glass: rgba(24, 28, 33, 0.76);
+  --veil-strong: rgba(20, 23, 27, 0.92);
+  --veil-soft: rgba(20, 23, 27, 0.7);
+  --input-focus-bg: #0b0e10;
+  --pad-face: #1d2228;
+  --pad-active-1: #4a2415;
+  --pad-active-2: #331a10;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 20px 40px -26px rgba(0, 0, 0, 0.8);
+  --shadow-pop: 0 30px 70px -20px rgba(0, 0, 0, 0.85);
+}
