@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { MotionConfig, motion } from 'motion/react';
+import MeshGradient from '../../scene/mesh/MeshGradient';
 import SceneLayer from '../../scene/SceneLayer';
 import { useTheme } from '../../hooks/useTheme';
 import { useTilt } from '../../hooks/useTilt';
@@ -23,7 +24,7 @@ export default function MainLayout() {
         Skip to content
       </a>
       <div className="app-shell">
-        <div className="studio" aria-hidden="true" />
+        <MeshGradient theme={theme} />
         <SceneLayer theme={theme} />
         <SiteNav isDark={isDark} onToggleTheme={toggleTheme} />
         <motion.main
