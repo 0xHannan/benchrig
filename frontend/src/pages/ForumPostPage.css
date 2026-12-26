@@ -11,13 +11,15 @@
 .star-btn.on { color: var(--warn); }
 .star-btn:not(:disabled):hover { color: var(--warn); }
 .star-btn:disabled { cursor: default; }
-.fp-clear { background: none; border: none; color: var(--text-2); font-size: .76rem; font-weight: 600; cursor: pointer; margin-left: .3rem; }
+.fp-clear { background: none; border: none; color: var(--text-2); font-size: .84rem; font-weight: 600; cursor: pointer; margin-left: .3rem; }
 .fp-clear:hover { color: var(--bad); }
 
 .fp-edit-title { margin: 0 0 .8rem; }
 .fp-lbl { margin-top: .8rem; display: block; }
 .fp-edit-body { min-height: 200px; }
-.fp-edit-actions { margin-top: 1rem; }
+.fp-edit-actions { margin-top: calc(var(--nav-h) + 1rem); }
 
 .fp-composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .6rem; }
-.fp-count { font-size: .72rem; color: var(--text-2); font-family: var(--mono); }
+.fp-count { font-size: .82rem; color: var(--text-2); font-family: var(--mono); }
+
+.post-top h1 { font-size: clamp(1.8rem, 3.4vw, 3rem); }

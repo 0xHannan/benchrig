@@ -14,21 +14,21 @@
 .acc-avatar {
   width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0;
   display: grid; place-items: center;
-  background: linear-gradient(135deg, var(--ember-2), var(--ember));
+  background: var(--accent);
   color: var(--text-on-accent); font-weight: 800; font-size: 1.1rem;
   box-shadow: 0 0 18px -3px var(--glow);
 }
 .acc-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .acc-name-row { display: flex; align-items: center; gap: .5rem; }
-.acc-name { font-weight: 700; color: var(--cream); font-size: 1.05rem; }
+.acc-name { font-weight: 700; color: var(--ink); font-size: 1.05rem; }
 .acc-email, .acc-prov { font-size: .8rem; }
 .acc-prov { opacity: .8; }
 
 .role-pill {
-  font-size: .6rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+  font-size: .76rem; font-weight: 800;
   padding: .12rem .45rem; border-radius: var(--r-pill);
   border: 1px solid rgba(76, 195, 138, 0.3); color: var(--ok);
-  background: rgba(76, 195, 138, 0.12);
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
 }
 
 .acc-sec { margin: .8rem 0 .2rem; font-size: .95rem; letter-spacing: -.01em; }
@@ -41,12 +41,12 @@
 .acc-msg.ok { color: var(--ok); }
 .acc-msg.bad { color: var(--bad); }
 
-.acc-danger { border-color: rgba(240, 85, 107, 0.28); }
+.acc-danger { border-color: color-mix(in srgb, var(--bad) 16%, transparent); }
 .acc-del {
-  background: rgba(240, 85, 107, 0.12); color: var(--bad);
-  border: 1px solid rgba(240, 85, 107, 0.35); margin-top: .9rem;
+  background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad);
+  border: 1px solid color-mix(in srgb, var(--bad) 16%, transparent); margin-top: .9rem;
 }
-.acc-del:hover:not(:disabled) { background: rgba(240, 85, 107, 0.2); }
+.acc-del:hover:not(:disabled) { background: color-mix(in srgb, var(--bad) 16%, transparent); }
 .acc-del-actions { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
 .acc-del-actions .acc-del { margin-top: 0; }
 
