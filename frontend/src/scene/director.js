@@ -48,6 +48,19 @@ export function setScenePaused(reason, paused) {
 
 export const isScenePaused = () => pauseReasons.size > 0;
 
+let layer = null;
+export const setSceneElement = (el) => {
+  layer = el;
+};
+
+/** Slides the pinned scene up, so it leaves with the section it belongs to. */
+export const setSceneShift = (px) => {
+  if (layer) layer.style.transform = px ? `translateY(${-px}px)` : '';
+};
+
+/** True while a benchmark or display measurement needs the GPU to itself. */
+export const isMeasuring = () => pauseReasons.has('benchmark') || pauseReasons.has('monitor');
+
 export function subscribeScene(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);

@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useDiagnostics } from '../context/DiagnosticContext';
 import { observeKey } from '../hooks/useKeyboardSize';
-import { director, live, setScenePaused, shotForPath } from './director';
+import { director, live, setSceneElement, setScenePaused, shotForPath } from './director';
 import SceneBoundary from './SceneBoundary';
 import { hasWebGL } from './webgl';
 import './scene.css';
@@ -116,7 +116,7 @@ export default function SceneLayer({ theme }) {
   if (!supported) return null;
 
   return (
-    <div className={`scene-layer ${isHome ? 'is-fixed' : 'is-header'} ${ready && !isHidden ? 'is-ready' : ''}`} aria-hidden="true">
+    <div ref={setSceneElement} className={`scene-layer ${isHome ? 'is-fixed' : 'is-header'} ${ready && !isHidden ? 'is-ready' : ''}`} aria-hidden="true">
       <SceneBoundary>
         <Suspense fallback={null}>
           <SceneCanvas theme={theme} throttled={network.isRunning} onReady={() => setReady(true)} />

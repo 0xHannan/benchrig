@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { useDiagnostics } from '../context/DiagnosticContext';
 import { SUITES, latestResult } from '../engines/suites';
-import { director } from '../scene/director';
+import { director, setSceneShift } from '../scene/director';
 import './HomePage.css';
 
 const EASE = [0.16, 1, 0.3, 1];
@@ -20,19 +20,23 @@ function useJourney(rootRef) {
 
   useEffect(() => {
     const update = () => {
-      const tops = [...rootRef.current.querySelectorAll('[data-stop]')].map((el) => el.offsetTop);
+      const stops = [...rootRef.current.querySelectorAll('[data-stop]')];
+      const tops = stops.map((el) => el.offsetTop);
+      const last = stops[stops.length - 1];
       const y = window.scrollY;
       let i = 0;
       while (i < tops.length - 1 && y >= tops[i + 1]) i += 1;
       const next = tops[i + 1];
       const p = next === undefined ? i : i + (y - tops[i]) / (next - tops[i]);
       director.progress = p;
+      setSceneShift(Math.max(0, y + window.innerHeight - last.offsetTop - last.offsetHeight));
       setStop(Math.round(p));
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
     return () => {
+      setSceneShift(0);
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
