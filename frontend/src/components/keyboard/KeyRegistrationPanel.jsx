@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
-import { TOTAL_KEYS } from '../../engines/keyboardLayout';
+import { KEYBOARD_LAYOUTS } from '../../engines/keyboardLayout';
+import { useKeyboardSize } from '../../hooks/useKeyboardSize';
+import KeyboardSizePicker from './KeyboardSizePicker';
 import TestKeyboard from './TestKeyboard';
 
 export default function KeyRegistrationPanel() {
@@ -7,6 +9,9 @@ export default function KeyRegistrationPanel() {
   const [tested, setTested] = useState(() => new Set());
   const [focused, setFocused] = useState(false);
   const elRef = useRef(null);
+  const { size, choice, detected } = useKeyboardSize();
+  const { keys } = KEYBOARD_LAYOUTS[size];
+  const verified = keys.filter((k) => tested.has(k.code)).length;
 
   useEffect(() => {
     try {
@@ -52,9 +57,12 @@ export default function KeyRegistrationPanel() {
     <div className="card">
       <div className="panel-head">
         <h3>Key Registration</h3>
-        <button type="button" className="btn btn-ghost" onClick={reset}>
-          Reset
-        </button>
+        <div className="test-toolbar">
+          <KeyboardSizePicker onPick={() => elRef.current?.focus()} />
+          <button type="button" className="btn btn-ghost" onClick={reset}>
+            Reset
+          </button>
+        </div>
       </div>
 
       <div className={`kbd-focusbar ${focused ? 'active' : ''}`}>
@@ -63,9 +71,16 @@ export default function KeyRegistrationPanel() {
           {focused ? 'Capturing — press any key' : 'Click the keyboard below to start capturing'}
         </span>
         <span className="muted">
-          {tested.size} / {TOTAL_KEYS} keys verified
+          {verified} / {keys.length} keys verified
         </span>
       </div>
+
+      {choice === 'auto' && detected !== 'full' ? (
+        <p className="size-hint">
+          {detected ? 'Have a number pad? Press any key on it' : 'Press an arrow key, then a number pad key if you have one,'}{' '}
+          and the keyboard will match yours.
+        </p>
+      ) : null}
 
       <div
         ref={elRef}

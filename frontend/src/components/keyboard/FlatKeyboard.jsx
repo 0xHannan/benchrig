@@ -1,31 +1,22 @@
-import { ARROW_ROWS, KEYBOARD_ROWS } from '../../engines/keyboardLayout';
-
-export default function FlatKeyboard({ down, tested }) {
-  const cls = (code) =>
-    `kcap ${down.has(code) ? 'down' : ''} ${tested.has(code) ? 'tested' : ''}`.trim();
+export default function FlatKeyboard({ layout, down, tested }) {
+  const pct = (n, of) => `${(n / of) * 100}%`;
 
   return (
-    <div className="keyboard">
-      {KEYBOARD_ROWS.map((row, ri) => (
-        <div key={ri} className="krow">
-          {row.map((k) => (
-            <span key={k.code} className={cls(k.code)} style={{ flexGrow: k.width }}>
-              {k.label}
-            </span>
-          ))}
-        </div>
+    <div className="flat-keyboard" style={{ aspectRatio: layout.width / layout.height }}>
+      {layout.keys.map((k) => (
+        <span
+          key={k.code}
+          className={`kcap ${down.has(k.code) ? 'down' : ''} ${tested.has(k.code) ? 'tested' : ''}`}
+          style={{
+            left: pct(k.x, layout.width),
+            top: pct(k.y, layout.height),
+            width: `calc(${pct(k.w, layout.width)} - 4px)`,
+            height: `calc(${pct(k.h, layout.height)} - 8px)`,
+          }}
+        >
+          {k.label}
+        </span>
       ))}
-      <div className="kbd-arrows">
-        {ARROW_ROWS.map((row, ri) => (
-          <div key={ri} className="krow" style={{ justifyContent: 'center' }}>
-            {row.map((k) => (
-              <span key={k.code} className={cls(k.code)}>
-                {k.label}
-              </span>
-            ))}
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

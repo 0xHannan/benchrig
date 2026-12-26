@@ -6,7 +6,7 @@ import { PALETTES, applyPalette } from './materials';
 import { SPEC, buildShots } from './shots';
 import Studio from './Studio';
 import Mouse from './devices/Mouse';
-import Keyboard from './devices/Keyboard';
+import RigKeyboard from './devices/RigKeyboard';
 import Monitor from './devices/Monitor';
 import Headphones from './devices/Headphones';
 import Router from './devices/Router';
@@ -15,7 +15,7 @@ import Gpu from './devices/Gpu';
 const MODELS = {
   network: Router,
   mouse: Mouse,
-  keyboard: Keyboard,
+  keyboard: RigKeyboard,
   audio: Headphones,
   monitor: Monitor,
   compute: Gpu,

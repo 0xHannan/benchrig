@@ -1,10 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
+import { useKeyboardSize } from '../../hooks/useKeyboardSize';
+import KeyboardSizePicker from './KeyboardSizePicker';
 import TestKeyboard from './TestKeyboard';
 
 export default function GhostingTestPanel() {
   const [focused, setFocused] = useState(false);
   const [held, setHeld] = useState(() => new Set());
   const elRef = useRef(null);
+  const { choice, detected } = useKeyboardSize();
 
   useEffect(() => {
     try {
@@ -39,9 +42,12 @@ export default function GhostingTestPanel() {
     <div className="card">
       <div className="panel-head">
         <h3>Ghosting Test</h3>
-        <button type="button" className="btn btn-ghost" onClick={() => setHeld(new Set())}>
-          Reset
-        </button>
+        <div className="test-toolbar">
+          <KeyboardSizePicker onPick={() => elRef.current?.focus()} />
+          <button type="button" className="btn btn-ghost" onClick={() => setHeld(new Set())}>
+            Reset
+          </button>
+        </div>
       </div>
 
       <div className={`kbd-focusbar ${focused ? 'active' : ''}`}>
@@ -52,6 +58,13 @@ export default function GhostingTestPanel() {
             : 'Click the keyboard, then hold a combo'}
         </span>
       </div>
+
+      {choice === 'auto' && detected !== 'full' ? (
+        <p className="size-hint">
+          {detected ? 'Have a number pad? Press any key on it' : 'Press an arrow key, then a number pad key if you have one,'}{' '}
+          and the keyboard will match yours.
+        </p>
+      ) : null}
 
       <div
         ref={elRef}

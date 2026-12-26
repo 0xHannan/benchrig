@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useDiagnostics } from '../context/DiagnosticContext';
+import { observeKey } from '../hooks/useKeyboardSize';
 import { director, live, setScenePaused, shotForPath } from './director';
 import SceneBoundary from './SceneBoundary';
 import { hasWebGL } from './webgl';
@@ -31,7 +32,10 @@ function useHardwareInput() {
     const onWheel = (e) => {
       live.wheel += e.deltaY;
     };
-    const onKeyDown = (e) => live.keys.add(e.code);
+    const onKeyDown = (e) => {
+      live.keys.add(e.code);
+      observeKey(e.code);
+    };
     const onKeyUp = (e) => {
       live.keys.delete(e.code);
       // macOS never sends keyup for keys released while Command is held.

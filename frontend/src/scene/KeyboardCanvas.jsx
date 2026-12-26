@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { KEYBOARD_LAYOUTS } from '../engines/keyboardLayout';
 import { useTheme } from '../hooks/useTheme';
 import { director } from './director';
 import { applyPalette } from './materials';
@@ -10,8 +11,15 @@ import Keyboard from './devices/Keyboard';
 const FOV = 24;
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
-function Board({ input }) {
+function Board({ size: board, input }) {
   const group = useRef();
+  const dist = useRef(0);
+  const { width, height } = KEYBOARD_LAYOUTS[board];
+
+  // Swing into place whenever the board changes size.
+  useEffect(() => {
+    if (!director.reducedMotion) group.current.rotation.set(0.45, -0.55, 0);
+  }, [board]);
 
   useFrame(({ camera, size }, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -23,18 +31,22 @@ function Board({ input }) {
     g.rotation.y = damp(g.rotation.y, still ? 0 : director.pointer.x * 0.13, 4, dt);
 
     const aspect = size.width / size.height;
-    camera.position.set(0, 0, Math.max(6.05 / (2 * TAN * aspect), 2.5 / (2 * TAN)) + 0.45);
+    const fitW = (width * 0.3 + 0.75) / (2 * TAN * aspect);
+    const fitH = (height * 0.3 + 0.75) / (2 * TAN);
+    const target = Math.max(fitW, fitH) + height * 0.08;
+    dist.current = dist.current && !still ? damp(dist.current, target, 5, dt) : target;
+    camera.position.set(0, 0, dist.current);
     camera.lookAt(0, 0, 0);
   });
 
   return (
-    <group ref={group} rotation={[0.2, -0.5, 0]}>
-      <Keyboard arrows input={input} />
+    <group ref={group}>
+      <Keyboard key={board} size={board} input={input} />
     </group>
   );
 }
 
-export default function KeyboardCanvas({ down, tested }) {
+export default function KeyboardCanvas({ size, down, tested }) {
   const { theme } = useTheme();
   const input = useRef({ down, tested });
 
@@ -60,7 +72,7 @@ export default function KeyboardCanvas({ down, tested }) {
         shadow-camera-top={3}
         shadow-camera-bottom={-3}
       />
-      <Board input={input} />
+      <Board size={size} input={input} />
     </Canvas>
   );
 }
