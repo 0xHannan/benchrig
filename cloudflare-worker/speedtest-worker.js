@@ -37,8 +37,15 @@ const CORS = {
 
 const MAX_DOWNLOAD_BYTES = 104_857_600; // 100 MiB
 const MAX_UPLOAD_BYTES = 55 * 1024 * 1024; // 55 MiB
-const RANDOM_CHUNK = new Uint8Array(65536);
-crypto.getRandomValues(RANDOM_CHUNK);
+let cachedRandomChunk = null;
+
+function getRandomChunk() {
+    if (!cachedRandomChunk) {
+        cachedRandomChunk = new Uint8Array(65536);
+        crypto.getRandomValues(cachedRandomChunk);
+    }
+    return cachedRandomChunk;
+}
 
 export default {
     async fetch(request) {
@@ -47,6 +54,7 @@ export default {
 
         switch (url.pathname.replace(/\/+$/, "")) {
             case "/down": {
+                const randomChunk = getRandomChunk();
                 const bytes = Math.min(
                     Math.max(0, parseInt(url.searchParams.get("bytes") || "26214400", 10) || 0),
                     MAX_DOWNLOAD_BYTES,
@@ -55,8 +63,8 @@ export default {
                 const stream = new ReadableStream({
                     pull(controller) {
                         if (remaining <= 0) { controller.close(); return; }
-                        const n = Math.min(RANDOM_CHUNK.length, remaining);
-                        controller.enqueue(n === RANDOM_CHUNK.length ? RANDOM_CHUNK : RANDOM_CHUNK.subarray(0, n));
+                        const n = Math.min(randomChunk.length, remaining);
+                        controller.enqueue(n === randomChunk.length ? randomChunk : randomChunk.subarray(0, n));
                         remaining -= n;
                     },
                 });
