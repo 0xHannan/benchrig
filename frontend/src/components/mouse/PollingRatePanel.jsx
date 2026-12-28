@@ -5,7 +5,7 @@ import { startPollingRateCapture } from '../../hardware/mouse';
 import MetricCard from '../shared/MetricCard';
 
 function nearestStandard(hz) {
-  const standards = [125, 250, 500, 1000];
+  const standards = [125, 250, 500, 1000, 2000, 4000, 8000];
   return standards.reduce((best, s) =>
     Math.abs(s - hz) < Math.abs(best - hz) ? s : best
   );
@@ -83,7 +83,7 @@ export default function PollingRatePanel() {
         )}
       </div>
       <p className="muted">
-        Move your mouse continuously and rapidly across the box. We sample raw <code>pointermove</code> events (coalesced) to estimate how often your mouse reports — 125, 500 or 1000 Hz.
+        Move your mouse continuously and rapidly across the box. We sample raw <code>pointermove</code> events (coalesced) to estimate how often your mouse reports — 125, 250, 500, 1000, 2000, 4000, or 8000 Hz.
       </p>
 
       <div ref={surfaceRef} className="test-surface" style={{ cursor: 'crosshair' }}>

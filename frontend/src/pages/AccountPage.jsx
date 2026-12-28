@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import LoadingSpinner from '../components/shared/LoadingSpinner';
 import './AccountPage.css';
 
 function getInitials(name) {
@@ -11,7 +10,7 @@ function getInitials(name) {
 }
 
 export default function AccountPage() {
-  const { user, isLoggedIn, isAdmin, isInitialized, updateProfile, changePassword, deleteAccount } =
+  const { user, isAdmin, updateProfile, changePassword, deleteAccount } =
     useAuth();
   const navigate = useNavigate();
 
@@ -107,25 +106,16 @@ export default function AccountPage() {
         <p>Manage your profile, password, and account.</p>
       </div>
 
-      {!isInitialized ? (
-        <LoadingSpinner text="Loading account…" />
-      ) : !isLoggedIn ? (
-        <div className="card">
-          <p className="muted">
-            Please <Link to="/login">sign in</Link> to manage your account.
-          </p>
-        </div>
-      ) : (
-        <div className="acc-grid">
+      <div className="acc-grid">
           <form className="card acc-card" onSubmit={handleSaveName}>
             <div className="acc-head">
-              <span className="acc-avatar">{getInitials(user.displayName)}</span>
+              <span className="acc-avatar">{getInitials(user?.displayName)}</span>
               <div className="acc-id">
                 <div className="acc-name-row">
-                  <span className="acc-name">{user.displayName}</span>
+                  <span className="acc-name">{user?.displayName}</span>
                   {isAdmin ? <span className="role-pill admin">Admin</span> : null}
                 </div>
-                <span className="muted acc-email">{user.email}</span>
+                <span className="muted acc-email">{user?.email}</span>
                 <span className="muted acc-prov">Signed in with email &amp; password</span>
               </div>
             </div>
@@ -141,7 +131,13 @@ export default function AccountPage() {
               placeholder="Your name"
             />
             {nameFeedback.msg ? (
-              <p className={`acc-msg ${nameFeedback.ok ? 'ok' : 'bad'}`}>{nameFeedback.msg}</p>
+              <p
+                className={`acc-msg ${nameFeedback.ok ? 'ok' : 'bad'}`}
+                role={nameFeedback.ok ? 'status' : 'alert'}
+                aria-live="polite"
+              >
+                {nameFeedback.msg}
+              </p>
             ) : null}
             <button
               type="submit"
@@ -186,7 +182,13 @@ export default function AccountPage() {
             />
 
             {pwdFeedback.msg ? (
-              <p className={`acc-msg ${pwdFeedback.ok ? 'ok' : 'bad'}`}>{pwdFeedback.msg}</p>
+              <p
+                className={`acc-msg ${pwdFeedback.ok ? 'ok' : 'bad'}`}
+                role={pwdFeedback.ok ? 'status' : 'alert'}
+                aria-live="polite"
+              >
+                {pwdFeedback.msg}
+              </p>
             ) : null}
             <button type="submit" className="btn btn-primary acc-btn" disabled={pwdBusy}>
               {pwdBusy ? 'Updating…' : 'Update password'}
@@ -209,7 +211,11 @@ export default function AccountPage() {
               </button>
             ) : (
               <>
-                {delMsg ? <p className="acc-msg bad">{delMsg}</p> : null}
+                {delMsg ? (
+                  <p className="acc-msg bad" role="alert" aria-live="polite">
+                    {delMsg}
+                  </p>
+                ) : null}
                 <div className="acc-del-actions">
                   <button
                     type="button"
@@ -235,7 +241,6 @@ export default function AccountPage() {
             )}
           </div>
         </div>
-      )}
     </>
   );
 }

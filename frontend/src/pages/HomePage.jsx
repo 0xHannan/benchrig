@@ -122,12 +122,9 @@ export default function HomePage() {
             <h2>{completedSuites === 6 ? 'Your rig is fully tested.' : 'Bring it all together.'}</h2>
             <p>
               {completedSuites === 0
-                ? 'Run any test and its result lands here, ready to export as one report.'
+                ? 'Run any test and its result lands here.'
                 : `${completedSuites} of 6 suites tested this session.`}
             </p>
-            <Link className="btn btn-primary" to="/report">
-              Compile report
-            </Link>
           </div>
           <div className="rig-rows">
             {SUITES.map((s) => {

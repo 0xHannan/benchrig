@@ -3,7 +3,6 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import {
   AuditLog,
-  DiagnosticReport,
   ForumComment,
   ForumPost,
   PostRating,
@@ -21,7 +20,6 @@ export const ALL_ENTITIES = [
   SupportTicket,
   TicketResponse,
   SolutionArticle,
-  DiagnosticReport,
   AuditLog,
 ];
 
@@ -32,8 +30,10 @@ export const ALL_ENTITIES = [
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
         const databaseUrl = config.get<string>('DATABASE_URL');
+        const isProd = config.get<string>('NODE_ENV') === 'production';
+        const syncEnv = config.get<string>('DB_SYNCHRONIZE');
         const synchronize =
-          config.get<string>('DB_SYNCHRONIZE', 'true') !== 'false';
+          syncEnv !== undefined ? syncEnv === 'true' : !isProd;
 
         if (databaseUrl) {
           return {

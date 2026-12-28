@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { RequestUser } from '../common/decorators/current-user.decorator';
 import { ForumComment } from '../database/entities/forum-comment.entity';
@@ -75,6 +76,20 @@ describe('ForumService', () => {
     record: jest.fn().mockResolvedValue({}),
   };
 
+  const mockDataSource = {
+    transaction: jest.fn(async (cb: (manager: any) => Promise<any>) => {
+      const manager = {
+        getRepository: (entity: any) => {
+          if (entity === ForumPost) return mockPostRepo;
+          if (entity === ForumComment) return mockCommentRepo;
+          if (entity === PostRating) return mockRatingRepo;
+          return null;
+        },
+      };
+      return cb(manager);
+    }),
+  };
+
   beforeEach(async () => {
     jest.clearAllMocks();
     const moduleRef = await Test.createTestingModule({
@@ -84,6 +99,7 @@ describe('ForumService', () => {
         { provide: getRepositoryToken(ForumComment), useValue: mockCommentRepo },
         { provide: getRepositoryToken(PostRating), useValue: mockRatingRepo },
         { provide: AuditService, useValue: mockAuditService },
+        { provide: DataSource, useValue: mockDataSource },
       ],
     }).compile();
 

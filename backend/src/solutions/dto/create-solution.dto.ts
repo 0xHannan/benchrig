@@ -33,4 +33,8 @@ export class CreateSolutionDto {
   @IsOptional()
   @IsBoolean()
   isPublished?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isPinned?: boolean;
 }

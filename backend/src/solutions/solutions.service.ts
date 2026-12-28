@@ -26,7 +26,8 @@ export class SolutionsService {
   ): Promise<SolutionArticle[]> {
     const qb = this.solutionRepo
       .createQueryBuilder('article')
-      .orderBy('article.createdAt', 'DESC');
+      .orderBy('article.isPinned', 'DESC')
+      .addOrderBy('article.createdAt', 'DESC');
 
     const canSeeUnpublished =
       query.includeUnpublished === true && user?.role === UserRole.Admin;
@@ -44,6 +45,12 @@ export class SolutionsService {
         '(article.title ILIKE :search OR article.body ILIKE :search)',
         { search: `%${query.search.trim()}%` },
       );
+    }
+
+    if (query.page !== undefined || query.limit !== undefined) {
+      const page = Math.max(1, query.page ?? 1);
+      const limit = Math.min(100, Math.max(1, query.limit ?? 25));
+      qb.skip((page - 1) * limit).take(limit);
     }
 
     return qb.getMany();
@@ -73,6 +80,7 @@ export class SolutionsService {
       category: dto.category ?? ArticleCategory.General,
       tags: (dto.tags ?? []).map((t) => t.trim()).filter(Boolean),
       isPublished: dto.isPublished ?? false,
+      isPinned: dto.isPinned ?? false,
       authorId: actor.id,
       authorName: actor.displayName,
     });
@@ -90,6 +98,7 @@ export class SolutionsService {
         title: saved.title,
         category: saved.category,
         isPublished: saved.isPublished,
+        isPinned: saved.isPinned,
       },
       ipAddress: ipAddress ?? null,
     });
@@ -123,6 +132,9 @@ export class SolutionsService {
     if (dto.isPublished !== undefined) {
       article.isPublished = dto.isPublished;
     }
+    if (dto.isPinned !== undefined) {
+      article.isPinned = dto.isPinned;
+    }
 
     const saved = await this.solutionRepo.save(article);
 
@@ -137,6 +149,7 @@ export class SolutionsService {
         title: saved.title,
         category: saved.category,
         isPublished: saved.isPublished,
+        isPinned: saved.isPinned,
       },
       ipAddress: ipAddress ?? null,
     });

@@ -1,3 +1,6 @@
 name = "benchrig-speedtest"
 main = "speedtest-worker.js"
 compatibility_date = "2024-11-01"
+routes = [
+  { pattern = "speed.benchrig.systems", custom_domain = true }
+]

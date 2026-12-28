@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import MarkdownRenderer from '../../components/shared/MarkdownRenderer';
@@ -23,8 +22,9 @@ export default function AdminSolutionsPage() {
   const [category, setCategory] = useState('network');
   const [tagsRaw, setTagsRaw] = useState('');
   const [body, setBody] = useState('');
-  const [published, setPublished] = useState(true);
-  const [preview, setPreview] = useState(false);
+  const [isPublished, setIsPublished] = useState(true);
+  const [isPinned, setIsPinned] = useState(false);
+  const [studioMode, setStudioMode] = useState('split'); // 'edit' | 'split' | 'preview'
 
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState({ text: '', ok: false });
@@ -56,8 +56,8 @@ export default function AdminSolutionsPage() {
     setCategory('network');
     setTagsRaw('');
     setBody('');
-    setPublished(true);
-    setPreview(false);
+    setIsPublished(true);
+    setIsPinned(false);
     setMsg({ text: '', ok: false });
   };
 
@@ -67,8 +67,8 @@ export default function AdminSolutionsPage() {
     setCategory(a.category || 'general');
     setTagsRaw((a.tags || []).join(', '));
     setBody(a.body || '');
-    setPublished(Boolean(a.published));
-    setPreview(false);
+    setIsPublished(Boolean(a.isPublished ?? a.published));
+    setIsPinned(Boolean(a.isPinned));
     setMsg({ text: '', ok: false });
   };
 
@@ -98,7 +98,8 @@ export default function AdminSolutionsPage() {
       category,
       tags,
       body: body.trim(),
-      published,
+      isPublished,
+      isPinned,
     };
 
     setSaving(true);
@@ -131,40 +132,40 @@ export default function AdminSolutionsPage() {
   };
 
   const handleTogglePublish = async (a) => {
+    const current = Boolean(a.isPublished ?? a.published);
     try {
-      await api.patch(`/api/solutions/${a.id}`, { published: !a.published });
+      await api.patch(`/api/solutions/${a.id}`, { isPublished: !current });
       await loadArticles();
     } catch (err) {
       setMsg({ text: err?.message || 'Could not update publish status.', ok: false });
     }
   };
 
+  const handleTogglePin = async (a) => {
+    const current = Boolean(a.isPinned);
+    try {
+      await api.patch(`/api/solutions/${a.id}`, { isPinned: !current });
+      await loadArticles();
+    } catch (err) {
+      setMsg({ text: err?.message || 'Could not update pin status.', ok: false });
+    }
+  };
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return articles;
-    return articles.filter((a) =>
-      `${a.title} ${a.category} ${(a.tags || []).join(' ')}`.toLowerCase().includes(q),
-    );
+    const list = !q
+      ? articles
+      : articles.filter((a) =>
+          `${a.title} ${a.category} ${(a.tags || []).join(' ')}`.toLowerCase().includes(q),
+        );
+    return [...list].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
   }, [articles, search]);
-
-  if (!isInitialized) return <LoadingSpinner text="Checking permissions…" />;
-  if (!isAdmin) {
-    return (
-      <div className="card">
-        <h2>Admin access required</h2>
-        <p className="muted">You need administrator permissions to manage articles.</p>
-        <Link className="btn btn-primary" to="/">
-          Back to Dashboard
-        </Link>
-      </div>
-    );
-  }
 
   return (
     <>
       <div className="page-intro">
-        <h1>Knowledge Base Admin</h1>
-        <p>Create, edit, publish, and remove troubleshooting articles.</p>
+        <h1>Knowledge Base Studio</h1>
+        <p>Create, edit, pin, publish, and remove troubleshooting articles with live Markdown preview.</p>
       </div>
 
       {loading ? (
@@ -186,68 +187,80 @@ export default function AdminSolutionsPage() {
               <span className="muted kb-admin-stats">{filtered.length} articles</span>
             </div>
 
-            {filtered.map((a) => (
-              <div
-                key={a.id}
-                className={`card kb-admin-item ${editingId === a.id ? 'editing' : ''}`}
-              >
-                <div className="kb-admin-item-head">
-                  <div className="kb-admin-badges">
-                    <span className="badge">{a.category}</span>
-                    <span className={`badge ${a.published ? 'badge-ok' : 'badge-warn'}`}>
-                      {a.published ? 'Published' : 'Draft'}
+            {filtered.map((a) => {
+              const published = Boolean(a.isPublished ?? a.published);
+              const pinned = Boolean(a.isPinned);
+              return (
+                <div
+                  key={a.id}
+                  className={`card kb-admin-item ${editingId === a.id ? 'editing' : ''}`}
+                >
+                  <div className="kb-admin-item-head">
+                    <div className="kb-admin-badges">
+                      <span className="badge">{a.category}</span>
+                      <span className={`badge ${published ? 'badge-ok' : 'badge-warn'}`}>
+                        {published ? 'Published' : 'Draft'}
+                      </span>
+                      {pinned ? <span className="badge badge-warn">Pinned</span> : null}
+                    </div>
+                    <span className="muted kb-admin-date">
+                      {timeAgo(a.updatedAt || a.createdAt)}
                     </span>
                   </div>
-                  <span className="muted kb-admin-date">
-                    {timeAgo(a.updatedAt || a.createdAt)}
-                  </span>
-                </div>
-                <h3 className="kb-admin-title">{a.title}</h3>
-                <div className="kb-admin-actions">
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => startEdit(a)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => handleTogglePublish(a)}
-                  >
-                    {a.published ? 'Unpublish' : 'Publish'}
-                  </button>
-                  {confirmDeleteId === a.id ? (
-                    <>
-                      <span className="kb-admin-confirm">Delete?</span>
-                      <button
-                        type="button"
-                        className="btn btn-sm kb-del"
-                        onClick={() => handleDelete(a.id)}
-                      >
-                        Yes
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => setConfirmDeleteId(null)}
-                      >
-                        No
-                      </button>
-                    </>
-                  ) : (
+                  <h3 className="kb-admin-title">{a.title}</h3>
+                  <div className="kb-admin-actions">
                     <button
                       type="button"
-                      className="btn btn-ghost btn-sm kb-del-trigger"
-                      onClick={() => setConfirmDeleteId(a.id)}
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => startEdit(a)}
                     >
-                      Delete
+                      Edit
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => handleTogglePublish(a)}
+                    >
+                      {published ? 'Unpublish' : 'Publish'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => handleTogglePin(a)}
+                    >
+                      {pinned ? 'Unpin' : 'Pin'}
+                    </button>
+                    {confirmDeleteId === a.id ? (
+                      <>
+                        <span className="kb-admin-confirm">Delete?</span>
+                        <button
+                          type="button"
+                          className="btn btn-sm kb-del"
+                          onClick={() => handleDelete(a.id)}
+                        >
+                          Yes
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          No
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm kb-del-trigger"
+                        onClick={() => setConfirmDeleteId(a.id)}
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <form className="card kb-admin-editor" onSubmit={handleSave} noValidate>
@@ -260,30 +273,33 @@ export default function AdminSolutionsPage() {
               ) : null}
             </div>
 
-            <label htmlFor="adm-kb-title">Title</label>
-            <input
-              id="adm-kb-title"
-              className="input"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Article title"
-            />
-
-            <label className="kb-lbl" htmlFor="adm-kb-cat">
-              Category
-            </label>
-            <select
-              id="adm-kb-cat"
-              className="select"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            <div className="kb-meta-grid">
+              <div>
+                <label htmlFor="adm-kb-title">Title</label>
+                <input
+                  id="adm-kb-title"
+                  className="input"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Article title"
+                />
+              </div>
+              <div>
+                <label htmlFor="adm-kb-cat">Category</label>
+                <select
+                  id="adm-kb-cat"
+                  className="select"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
             <label className="kb-lbl" htmlFor="adm-kb-tags">
               Tags <span className="muted">(comma separated)</span>
@@ -298,49 +314,78 @@ export default function AdminSolutionsPage() {
 
             <div className="kb-body-head">
               <label className="kb-lbl" htmlFor="adm-kb-body">
-                Body <span className="muted">(markdown)</span>
+                Markdown Studio
               </label>
-              <button
-                type="button"
-                className={`kb-toggle ${preview ? 'on' : ''}`}
-                onClick={() => setPreview((p) => !p)}
-              >
-                {preview ? 'Edit' : 'Preview'}
-              </button>
+              <div className="kb-studio-modes" role="group" aria-label="Editor layout">
+                {[
+                  ['edit', 'Write'],
+                  ['split', 'Split'],
+                  ['preview', 'Preview'],
+                ].map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={`kb-toggle ${studioMode === mode ? 'on' : ''}`}
+                    onClick={() => setStudioMode(mode)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {preview ? (
-              <div className="kb-preview">
-                <MarkdownRenderer content={body || '*Nothing to preview yet.*'} />
-              </div>
-            ) : (
-              <textarea
-                id="adm-kb-body"
-                className="textarea kb-body"
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                placeholder="Write troubleshooting steps in Markdown…"
-              />
-            )}
+            <div className={`kb-studio kb-studio--${studioMode}`}>
+              {studioMode !== 'preview' ? (
+                <div className="kb-studio-pane">
+                  <span className="kb-pane-label">Markdown</span>
+                  <textarea
+                    id="adm-kb-body"
+                    className="textarea kb-body"
+                    value={body}
+                    onChange={(e) => setBody(e.target.value)}
+                    placeholder="Write troubleshooting steps in Markdown…"
+                  />
+                </div>
+              ) : null}
 
-            <label
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '.5rem',
-                marginTop: '.9rem',
-                cursor: 'pointer',
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={published}
-                onChange={(e) => setPublished(e.target.checked)}
-              />
-              Published (visible to all users)
-            </label>
+              {studioMode !== 'edit' ? (
+                <div className="kb-studio-pane">
+                  <span className="kb-pane-label">Live Preview</span>
+                  <div className="kb-preview">
+                    <MarkdownRenderer content={body || '*Nothing to preview yet.*'} />
+                  </div>
+                </div>
+              ) : null}
+            </div>
 
-            {msg.text ? <p className={`kb-msg ${msg.ok ? 'ok' : 'bad'}`}>{msg.text}</p> : null}
+            <div className="kb-flags">
+              <label className="kb-flag">
+                <input
+                  type="checkbox"
+                  checked={isPublished}
+                  onChange={(e) => setIsPublished(e.target.checked)}
+                />
+                Published (visible to all users)
+              </label>
+              <label className="kb-flag">
+                <input
+                  type="checkbox"
+                  checked={isPinned}
+                  onChange={(e) => setIsPinned(e.target.checked)}
+                />
+                Pin to top
+              </label>
+            </div>
+
+            {msg.text ? (
+              <p
+                className={`kb-msg ${msg.ok ? 'ok' : 'bad'}`}
+                role={msg.ok ? 'status' : 'alert'}
+                aria-live="polite"
+              >
+                {msg.text}
+              </p>
+            ) : null}
 
             <div className="kb-editor-actions btn-row">
               <button type="submit" className="btn btn-primary" disabled={saving}>

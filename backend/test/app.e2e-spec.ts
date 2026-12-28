@@ -5,12 +5,12 @@ import { PassportModule } from '@nestjs/passport';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import * as request from 'supertest';
+import { DataSource } from 'typeorm';
 import { AuditController } from '../src/audit/audit.controller';
 import { AuditService } from '../src/audit/audit.service';
 import { JwtStrategy } from '../src/auth/jwt.strategy';
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter';
 import { AuditLog } from '../src/database/entities/audit-log.entity';
-import { DiagnosticReport } from '../src/database/entities/diagnostic-report.entity';
 import { ForumComment } from '../src/database/entities/forum-comment.entity';
 import { ForumPost } from '../src/database/entities/forum-post.entity';
 import { PostRating } from '../src/database/entities/post-rating.entity';
@@ -23,8 +23,7 @@ import { TicketResponse } from '../src/database/entities/ticket-response.entity'
 import { User, UserRole } from '../src/database/entities/user.entity';
 import { ForumController } from '../src/forum/forum.controller';
 import { ForumService } from '../src/forum/forum.service';
-import { ReportsController } from '../src/reports/reports.controller';
-import { ReportsService } from '../src/reports/reports.service';
+import { NetworkController } from '../src/network/network.controller';
 import { SolutionsController } from '../src/solutions/solutions.controller';
 import { SolutionsService } from '../src/solutions/solutions.service';
 import { TicketsController } from '../src/tickets/tickets.controller';
@@ -43,7 +42,6 @@ describe('BenchRig API RBAC, DTO Validation, CRUD & Audit (e2e)', () => {
   const postId = '33333333-3333-4333-8333-333333333333';
   const ticketId = '44444444-4444-4444-8444-444444444444';
   const solutionId = '55555555-5555-4555-8555-555555555555';
-  const reportId = '66666666-6666-4666-8666-666666666666';
 
   const usersStore: User[] = [
     {
@@ -51,6 +49,7 @@ describe('BenchRig API RBAC, DTO Validation, CRUD & Audit (e2e)', () => {
       email: 'user@benchrig.dev',
       displayName: 'Standard User',
       role: UserRole.User,
+      tokenVersion: 0,
       photoUrl: null,
       passwordHash: 'hidden',
       createdAt: new Date(),
@@ -62,6 +61,7 @@ describe('BenchRig API RBAC, DTO Validation, CRUD & Audit (e2e)', () => {
       email: 'admin@benchrig.dev',
       displayName: 'Admin User',
       role: UserRole.Admin,
+      tokenVersion: 0,
       photoUrl: null,
       passwordHash: 'hidden',
       createdAt: new Date(),
@@ -75,9 +75,112 @@ describe('BenchRig API RBAC, DTO Validation, CRUD & Audit (e2e)', () => {
   const tickets: SupportTicket[] = [];
   const responses: TicketResponse[] = [];
   const solutions: SolutionArticle[] = [];
-  const reports: DiagnosticReport[] = [];
 
   beforeAll(async () => {
+    const postRepoMock = {
+      create: jest.fn((d) => ({
+        id: postId,
+        avgRating: 0,
+        ratingCount: 0,
+        commentCount: 0,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        ...d,
+      })),
+      save: jest.fn((p) => {
+        const idx = posts.findIndex((x) => x.id === p.id);
+        if (idx >= 0) posts[idx] = p;
+        else posts.push(p);
+        return Promise.resolve(p);
+      }),
+      findOne: jest.fn(({ where: { id } }) =>
+        Promise.resolve(posts.find((p) => p.id === id) ?? null),
+      ),
+      remove: jest.fn((p) => {
+        const idx = posts.findIndex((x) => x.id === p.id);
+        if (idx >= 0) posts.splice(idx, 1);
+        return Promise.resolve(p);
+      }),
+      createQueryBuilder: jest.fn(() => ({
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        addOrderBy: jest.fn().mockReturnThis(),
+        skip: jest.fn().mockReturnThis(),
+        take: jest.fn().mockReturnThis(),
+        getMany: jest.fn(() => Promise.resolve(posts)),
+      })),
+    };
+
+    const commentRepoMock = {
+      find: jest.fn(() => Promise.resolve([])),
+      findOne: jest.fn(() => Promise.resolve(null)),
+      count: jest.fn(() => Promise.resolve(0)),
+      create: jest.fn((d) => d),
+      save: jest.fn((d) => Promise.resolve(d)),
+      remove: jest.fn((d) => Promise.resolve(d)),
+    };
+
+    const ratingRepoMock = {
+      findOne: jest.fn(() => Promise.resolve(null)),
+      create: jest.fn((d) => d),
+      save: jest.fn((d) => Promise.resolve(d)),
+    };
+
+    const ticketRepoMock = {
+      create: jest.fn((d) => ({
+        id: ticketId,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        ...d,
+      })),
+      save: jest.fn((t) => {
+        const idx = tickets.findIndex((x) => x.id === t.id);
+        if (idx >= 0) tickets[idx] = t;
+        else tickets.push(t);
+        return Promise.resolve(t);
+      }),
+      findOne: jest.fn(({ where: { id } }) =>
+        Promise.resolve(tickets.find((t) => t.id === id) ?? null),
+      ),
+      update: jest.fn(() => Promise.resolve({})),
+      createQueryBuilder: jest.fn(() => ({
+        orderBy: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        skip: jest.fn().mockReturnThis(),
+        take: jest.fn().mockReturnThis(),
+        getMany: jest.fn(() => Promise.resolve(tickets)),
+      })),
+    };
+
+    const responseRepoMock = {
+      create: jest.fn((d) => ({
+        id: `resp-${responses.length + 1}`,
+        createdAt: new Date(),
+        ...d,
+      })),
+      save: jest.fn((r) => {
+        responses.push(r);
+        return Promise.resolve(r);
+      }),
+      find: jest.fn(() => Promise.resolve(responses)),
+    };
+
+    const dataSourceMock = {
+      transaction: jest.fn(async (cb: (manager: any) => Promise<any>) => {
+        const manager = {
+          getRepository: (entity: any) => {
+            if (entity === ForumPost) return postRepoMock;
+            if (entity === ForumComment) return commentRepoMock;
+            if (entity === PostRating) return ratingRepoMock;
+            if (entity === SupportTicket) return ticketRepoMock;
+            if (entity === TicketResponse) return responseRepoMock;
+            return null;
+          },
+        };
+        return cb(manager);
+      }),
+    };
+
     const moduleRef = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({ isGlobal: true }),
@@ -89,11 +192,11 @@ describe('BenchRig API RBAC, DTO Validation, CRUD & Audit (e2e)', () => {
       ],
       controllers: [
         AuditController,
+        NetworkController,
         UsersController,
         ForumController,
         TicketsController,
         SolutionsController,
-        ReportsController,
       ],
       providers: [
         JwtStrategy,
@@ -102,7 +205,7 @@ describe('BenchRig API RBAC, DTO Validation, CRUD & Audit (e2e)', () => {
         ForumService,
         TicketsService,
         SolutionsService,
-        ReportsService,
+        { provide: DataSource, useValue: dataSourceMock },
         {
           provide: getRepositoryToken(User),
           useValue: {
@@ -113,6 +216,8 @@ describe('BenchRig API RBAC, DTO Validation, CRUD & Audit (e2e)', () => {
             createQueryBuilder: jest.fn(() => ({
               orderBy: jest.fn().mockReturnThis(),
               andWhere: jest.fn().mockReturnThis(),
+              skip: jest.fn().mockReturnThis(),
+              take: jest.fn().mockReturnThis(),
               getMany: jest.fn(() => Promise.resolve(usersStore)),
             })),
           },
@@ -140,100 +245,11 @@ describe('BenchRig API RBAC, DTO Validation, CRUD & Audit (e2e)', () => {
             })),
           },
         },
-        {
-          provide: getRepositoryToken(ForumPost),
-          useValue: {
-            create: jest.fn((d) => ({
-              id: postId,
-              avgRating: 0,
-              ratingCount: 0,
-              commentCount: 0,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-              ...d,
-            })),
-            save: jest.fn((p) => {
-              const idx = posts.findIndex((x) => x.id === p.id);
-              if (idx >= 0) posts[idx] = p;
-              else posts.push(p);
-              return Promise.resolve(p);
-            }),
-            findOne: jest.fn(({ where: { id } }) =>
-              Promise.resolve(posts.find((p) => p.id === id) ?? null),
-            ),
-            remove: jest.fn((p) => {
-              const idx = posts.findIndex((x) => x.id === p.id);
-              if (idx >= 0) posts.splice(idx, 1);
-              return Promise.resolve(p);
-            }),
-            createQueryBuilder: jest.fn(() => ({
-              andWhere: jest.fn().mockReturnThis(),
-              orderBy: jest.fn().mockReturnThis(),
-              addOrderBy: jest.fn().mockReturnThis(),
-              getMany: jest.fn(() => Promise.resolve(posts)),
-            })),
-          },
-        },
-        {
-          provide: getRepositoryToken(ForumComment),
-          useValue: {
-            find: jest.fn(() => Promise.resolve([])),
-            findOne: jest.fn(() => Promise.resolve(null)),
-            count: jest.fn(() => Promise.resolve(0)),
-            create: jest.fn((d) => d),
-            save: jest.fn((d) => Promise.resolve(d)),
-            remove: jest.fn((d) => Promise.resolve(d)),
-          },
-        },
-        {
-          provide: getRepositoryToken(PostRating),
-          useValue: {
-            findOne: jest.fn(() => Promise.resolve(null)),
-            create: jest.fn((d) => d),
-            save: jest.fn((d) => Promise.resolve(d)),
-          },
-        },
-        {
-          provide: getRepositoryToken(SupportTicket),
-          useValue: {
-            create: jest.fn((d) => ({
-              id: ticketId,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-              ...d,
-            })),
-            save: jest.fn((t) => {
-              const idx = tickets.findIndex((x) => x.id === t.id);
-              if (idx >= 0) tickets[idx] = t;
-              else tickets.push(t);
-              return Promise.resolve(t);
-            }),
-            findOne: jest.fn(({ where: { id } }) =>
-              Promise.resolve(tickets.find((t) => t.id === id) ?? null),
-            ),
-            update: jest.fn(() => Promise.resolve({})),
-            createQueryBuilder: jest.fn(() => ({
-              orderBy: jest.fn().mockReturnThis(),
-              andWhere: jest.fn().mockReturnThis(),
-              getMany: jest.fn(() => Promise.resolve(tickets)),
-            })),
-          },
-        },
-        {
-          provide: getRepositoryToken(TicketResponse),
-          useValue: {
-            create: jest.fn((d) => ({
-              id: `resp-${responses.length + 1}`,
-              createdAt: new Date(),
-              ...d,
-            })),
-            save: jest.fn((r) => {
-              responses.push(r);
-              return Promise.resolve(r);
-            }),
-            find: jest.fn(() => Promise.resolve(responses)),
-          },
-        },
+        { provide: getRepositoryToken(ForumPost), useValue: postRepoMock },
+        { provide: getRepositoryToken(ForumComment), useValue: commentRepoMock },
+        { provide: getRepositoryToken(PostRating), useValue: ratingRepoMock },
+        { provide: getRepositoryToken(SupportTicket), useValue: ticketRepoMock },
+        { provide: getRepositoryToken(TicketResponse), useValue: responseRepoMock },
         {
           provide: getRepositoryToken(SolutionArticle),
           useValue: {
@@ -255,28 +271,12 @@ describe('BenchRig API RBAC, DTO Validation, CRUD & Audit (e2e)', () => {
             remove: jest.fn((s) => Promise.resolve(s)),
             createQueryBuilder: jest.fn(() => ({
               orderBy: jest.fn().mockReturnThis(),
+              addOrderBy: jest.fn().mockReturnThis(),
               andWhere: jest.fn().mockReturnThis(),
+              skip: jest.fn().mockReturnThis(),
+              take: jest.fn().mockReturnThis(),
               getMany: jest.fn(() => Promise.resolve(solutions)),
             })),
-          },
-        },
-        {
-          provide: getRepositoryToken(DiagnosticReport),
-          useValue: {
-            create: jest.fn((d) => ({
-              id: reportId,
-              generatedAt: new Date(),
-              ...d,
-            })),
-            save: jest.fn((r) => {
-              reports.push(r);
-              return Promise.resolve(r);
-            }),
-            find: jest.fn(() => Promise.resolve(reports)),
-            findOne: jest.fn(({ where: { id } }) =>
-              Promise.resolve(reports.find((r) => r.id === id) ?? null),
-            ),
-            remove: jest.fn((r) => Promise.resolve(r)),
           },
         },
       ],
@@ -299,11 +299,13 @@ describe('BenchRig API RBAC, DTO Validation, CRUD & Audit (e2e)', () => {
       sub: userId,
       email: 'user@benchrig.dev',
       role: UserRole.User,
+      tokenVersion: 0,
     });
     adminToken = jwtService.sign({
       sub: adminId,
       email: 'admin@benchrig.dev',
       role: UserRole.Admin,
+      tokenVersion: 0,
     });
   });
 
@@ -314,7 +316,6 @@ describe('BenchRig API RBAC, DTO Validation, CRUD & Audit (e2e)', () => {
   it('rejects unauthenticated access to protected routes with 401', async () => {
     await request(app.getHttpServer()).get('/api/users').expect(401);
     await request(app.getHttpServer()).get('/api/tickets').expect(401);
-    await request(app.getHttpServer()).get('/api/reports').expect(401);
   });
 
   it('forbids standard user from admin-only endpoints with 403', async () => {
@@ -343,7 +344,7 @@ describe('BenchRig API RBAC, DTO Validation, CRUD & Audit (e2e)', () => {
       .expect(400);
   });
 
-  it('supports forum CRUD, ticket workflow with isStaff, solutions, reports, and audit trail', async () => {
+  it('supports forum CRUD, ticket workflow with isStaff, solutions, and audit trail', async () => {
     // User creates forum post
     const postRes = await request(app.getHttpServer())
       .post('/api/forum/posts')
@@ -356,14 +357,14 @@ describe('BenchRig API RBAC, DTO Validation, CRUD & Audit (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/tickets')
       .set('Authorization', `Bearer ${userToken}`)
-      .send({ subject: 'Help', body: 'Need support' })
+      .send({ subject: 'Help', category: 'network', body: 'Need support' })
       .expect(201);
 
     // Admin updates ticket status
     await request(app.getHttpServer())
       .patch(`/api/tickets/${ticketId}/status`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ status: TicketStatus.InProgress })
+      .send({ status: TicketStatus.Closed })
       .expect(200);
 
     // Admin posts response -> isStaff: true
@@ -375,24 +376,30 @@ describe('BenchRig API RBAC, DTO Validation, CRUD & Audit (e2e)', () => {
     expect(respRes.body.isStaff).toBe(true);
 
     // Admin creates solution
-    await request(app.getHttpServer())
+    const solRes = await request(app.getHttpServer())
       .post('/api/solutions')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ title: 'Guide', body: 'Details', isPublished: true })
+      .send({ title: 'Guide', body: 'Details', isPublished: true, isPinned: true })
       .expect(201);
+    expect(solRes.body.isPinned).toBe(true);
 
-    // User creates report
-    await request(app.getHttpServer())
-      .post('/api/reports')
-      .set('Authorization', `Bearer ${userToken}`)
-      .send({ summary: 'Diagnostic OK', sections: [] })
-      .expect(201);
+    // Network time calibration endpoint
+    const timeRes = await request(app.getHttpServer())
+      .get('/api/network/time')
+      .expect(200);
+    expect(typeof timeRes.body.serverTimeMs).toBe('number');
+
+    // Network download returns Content-Encoding: identity
+    const downRes = await request(app.getHttpServer())
+      .get('/api/network/down?bytes=64')
+      .expect(200);
+    expect(downRes.headers['content-encoding']).toBe('identity');
 
     // Admin reads audit logs and verifies mutations were recorded
     const auditRes = await request(app.getHttpServer())
       .get('/api/audit-logs')
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
-    expect(auditRes.body.total).toBeGreaterThanOrEqual(6);
+    expect(auditRes.body.total).toBeGreaterThanOrEqual(5);
   });
 });

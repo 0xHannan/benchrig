@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useDiagnostics } from '../../context/DiagnosticContext';
 import { MEMORY_PRESETS } from '../../engines/computePresets';
-import { memoryScore } from '../../engines/miscEngines';
+import { memoryScore, computeStats } from '../../engines/miscEngines';
 import { runMemoryTest } from '../../hardware/compute';
 import MetricCard from '../shared/MetricCard';
 import ProgressRing from '../shared/ProgressRing';
+import VarianceBadge from './VarianceBadge';
 
 export default function MemoryBenchPanel() {
   const { compute, setComputeState } = useDiagnostics();
@@ -22,13 +23,19 @@ export default function MemoryBenchPanel() {
       const raw = await runMemoryTest(preset.targetMb, (pct) => {
         setComputeState({ progressPercent: pct });
       });
+      const score = memoryScore(raw.writeGBs, raw.readGBs);
+      const writeStats = computeStats(raw.writeSamples || []);
+      const readStats = computeStats(raw.readSamples || []);
+
       setComputeState({
         isRunning: false,
         progressPercent: 100,
         phase: '',
         memory: {
           ...raw,
-          score: memoryScore(raw.writeGBs, raw.readGBs, raw.peakMb),
+          score,
+          writeStats,
+          readStats,
         },
       });
     } catch {
@@ -67,7 +74,7 @@ export default function MemoryBenchPanel() {
         </div>
       </div>
       <p className="muted">
-        {preset.desc} · progressively allocates and touches {preset.targetMb} MB in 32 MB chunks (released afterward), then measures sequential read/write bandwidth. The tab&apos;s JS heap limit caps how far it can go.
+        {preset.desc} · progressively allocates and touches {preset.targetMb} MB in 32 MB chunks (released afterward), then measures DRAM bandwidth over 5 passes using a 128 MB buffer (64 MB fallback on low-RAM devices) with 64-byte cache-line strides.
       </p>
 
       {compute.isRunning ? (
@@ -83,16 +90,32 @@ export default function MemoryBenchPanel() {
         <>
           <div className="result-grid">
             <MetricCard
+              label="Bandwidth score"
+              value={typeof m.score === 'number' ? m.score.toFixed(0) : 'N/A'}
+              sub="Pure bandwidth index"
+            />
+            <MetricCard
+              label="Write bandwidth"
+              value={m.writeGBs.toFixed(1)}
+              unit="GB/s"
+              sub={m.bufferMb ? `${m.bufferMb} MB · ${m.strideBytes || 64}B stride` : undefined}
+            />
+            <MetricCard label="Read bandwidth" value={m.readGBs.toFixed(1)} unit="GB/s" />
+            <MetricCard
               label="Peak allocated"
               value={m.peakMb >= 1024 ? `${(m.peakMb / 1024).toFixed(1)} GB` : `${m.peakMb.toFixed(0)} MB`}
+              sub="Capacity"
             />
-            <MetricCard label="Write bandwidth" value={m.writeGBs.toFixed(1)} unit="GB/s" />
-            <MetricCard label="Read bandwidth" value={m.readGBs.toFixed(1)} unit="GB/s" />
             <MetricCard
               label="Heap limit"
               value={m.heapLimitMb > 0 ? `${(m.heapLimitMb / 1024).toFixed(1)} GB` : 'N/A'}
+              sub="Capacity ceiling"
             />
           </div>
+
+          <VarianceBadge stats={m.writeStats} unit="GB/s" label="Write confidence" />
+          <VarianceBadge stats={m.readStats} unit="GB/s" label="Read confidence" />
+
           {m.oom && (
             <p className="badge badge-warn ttoast">
               Hit the allocation limit before reaching the target. That is the browser tab&apos;s memory ceiling.

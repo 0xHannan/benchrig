@@ -66,19 +66,6 @@ export default function AdminDashboard() {
     }
   };
 
-  if (!isInitialized) return <LoadingSpinner text="Checking permissions…" />;
-  if (!isAdmin) {
-    return (
-      <div className="card">
-        <h2>Admin access required</h2>
-        <p className="muted">You need administrator permissions to view this page.</p>
-        <Link className="btn btn-primary" to="/">
-          Back to Dashboard
-        </Link>
-      </div>
-    );
-  }
-
   return (
     <>
       <div className="page-intro">

@@ -1,0 +1,86 @@
+.variance-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.75rem;
+  margin-top: 0.9rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--r-sm);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+
+.variance-meta {
+  color: var(--text-1);
+  font-size: 0.78rem;
+}
+
+.engine-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.75rem;
+}
+
+.thermal-chart-wrap {
+  margin-top: 1rem;
+  padding: 0.9rem;
+  border-radius: var(--r-md);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+}
+
+.thermal-chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.55rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.thermal-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.thermal-grid-line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.thermal-baseline {
+  stroke: var(--text-2);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+}
+
+.thermal-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.thermal-dot {
+  fill: var(--surface-2);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.thermal-label {
+  fill: var(--text-2);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.thermal-note {
+  font-size: 0.82rem;
+  margin-top: 0.75rem;
+}

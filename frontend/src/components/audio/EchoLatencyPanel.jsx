@@ -36,22 +36,29 @@ export default function EchoLatencyPanel() {
     setBusy(true);
     setMessage(null);
     try {
-      const ok = await startMicCapture();
+      const ok = await startMicCapture(audio?.inputDeviceId || '');
       if (!ok) {
         setMessage('Microphone permission is required for the echo test.');
         setMessageBad(true);
         return;
       }
       await new Promise((r) => setTimeout(r, 200));
-      const dt = await measureEchoLatency();
-      const res = calculateEchoLatency(dt, dt > 0 ? 0.9 : 0);
+      const measurement = await measureEchoLatency();
+      const detected = measurement.latencyMs !== null && measurement.latencyMs > 0;
+      const res = {
+        ...calculateEchoLatency(detected ? measurement.latencyMs : 0, measurement.confidence),
+        snrDb: measurement.snrDb ?? 0,
+      };
       setAudioState({ echo: res });
-      if (dt > 0) {
-        setMessage('Click detected via the microphone.');
+      if (detected) {
+        setMessage(
+          `Chirp echo detected via cross-correlation (SNR ${measurement.snrDb.toFixed(1)} dB).`
+        );
         setMessageBad(false);
       } else {
         setMessage(
-          'No echo detected. Make sure sound plays through speakers (not headphones) and the mic can hear them.'
+          measurement.error ||
+            'No echo detected. Make sure sound plays through speakers (not headphones) and the mic can hear them.'
         );
         setMessageBad(true);
       }
@@ -78,18 +85,23 @@ export default function EchoLatencyPanel() {
       <div className="result-grid">
         <MetricCard
           label="System latency"
-          value={systemLatency >= 0 ? systemLatency.toFixed(1) : 'N/A'}
-          unit="ms"
+          value={systemLatency > 0 ? systemLatency.toFixed(1) : 'N/A'}
+          unit={systemLatency > 0 ? 'ms' : undefined}
         />
         <MetricCard
           label="Echo round-trip"
-          value={echo && echo.roundTripMs > 0 ? echo.roundTripMs.toFixed(0) : 'N/A'}
-          unit="ms"
+          value={echo && echo.roundTripMs > 0 ? echo.roundTripMs.toFixed(1) : 'N/A'}
+          unit={echo && echo.roundTripMs > 0 ? 'ms' : undefined}
         />
         <MetricCard
           label="Confidence"
           value={
             echo && echo.roundTripMs > 0 ? `${(echo.confidence * 100).toFixed(0)}%` : 'N/A'
+          }
+          sub={
+            echo && echo.roundTripMs > 0 && typeof echo.snrDb === 'number'
+              ? `SNR ${echo.snrDb.toFixed(1)} dB`
+              : undefined
           }
         />
       </div>

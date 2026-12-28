@@ -31,12 +31,13 @@ export function analyzePollingRate(timeStampsMs) {
   const minDelta = sortedDeltas[Math.min(sortedDeltas.length - 1, 2)];
   const maxHz = minDelta > 0 ? 1000.0 / minDelta : 0;
 
+  const instHzValues = deltas.map((d) => 1000.0 / d);
+  const meanInstHz = instHzValues.reduce((a, b) => a + b, 0) / instHzValues.length;
   let devSum = 0;
-  for (const d of deltas) {
-    const instHz = 1000.0 / d;
-    devSum += (instHz - hz) * (instHz - hz);
+  for (const instHz of instHzValues) {
+    devSum += (instHz - meanInstHz) * (instHz - meanInstHz);
   }
-  const deviationHz = Math.sqrt(devSum / deltas.length);
+  const deviationHz = Math.sqrt(devSum / instHzValues.length);
 
   return {
     hz,
@@ -57,18 +58,27 @@ export function estimateDpi(pixelsTravelled, physicalInches) {
 }
 
 /**
- * Std-dev of movement deltas — quantifies hand/sensor jitter.
+ * RMS perpendicular distance from the net-displacement line between start and end points.
+ * Quantifies true spatial jitter rather than step-length variance.
  * @param {{ x: number, y: number }[]} samples
  */
 export function analyzeJitter(samples) {
   if (!samples || samples.length < 3) return 0;
-  const deltas = [];
-  for (let i = 1; i < samples.length; i++) {
-    const dx = samples[i].x - samples[i - 1].x;
-    const dy = samples[i].y - samples[i - 1].y;
-    deltas.push(Math.sqrt(dx * dx + dy * dy));
+  const start = samples[0];
+  const end = samples[samples.length - 1];
+  const vx = end.x - start.x;
+  const vy = end.y - start.y;
+  const lineLen = Math.hypot(vx, vy);
+
+  let sqSum = 0;
+  const interiorCount = samples.length - 2;
+  for (let i = 1; i < samples.length - 1; i++) {
+    const p = samples[i];
+    const dist =
+      lineLen === 0
+        ? Math.hypot(p.x - start.x, p.y - start.y)
+        : Math.abs((p.x - start.x) * vy - (p.y - start.y) * vx) / lineLen;
+    sqSum += dist * dist;
   }
-  const mean = deltas.reduce((a, b) => a + b, 0) / deltas.length;
-  const variance = deltas.reduce((sum, d) => sum + (d - mean) * (d - mean), 0) / deltas.length;
-  return Math.sqrt(variance);
+  return Math.sqrt(sqSum / interiorCount);
 }

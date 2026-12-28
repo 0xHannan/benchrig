@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
     "name": "BenchRig Full-Stack API",
-    "description": "Automated end-to-end API test suite for BenchRig (Health, Auth, RBAC, Forum CRUD, Multi-Entity Ticket Workflow, Solution Articles, Diagnostic Reports, and Audit Trail verification).",
+    "description": "Automated end-to-end API test suite for BenchRig (Health, Auth, RBAC, Forum CRUD, Multi-Entity Ticket Workflow, Solution Articles, and Audit Trail verification).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -909,86 +909,7 @@
       ]
     },
     {
-      "name": "9. Diagnostic Reports - Save & Fetch",
-      "item": [
-        {
-          "name": "POST /api/reports - Save Diagnostic Report (201)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Save diagnostic report returns 201 Created', function () {",
-                  "    pm.response.to.have.status(201);",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json.id).to.be.a('string').and.not.be.empty;",
-                  "    pm.environment.set('reportId', json.id);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{userToken}}"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"summary\": \"Postman Diagnostic Snapshot: 500 Mbps / 1000 Hz\",\n  \"speed\": { \"downloadMbps\": 512.4, \"uploadMbps\": 128.9 },\n  \"mousePolling\": { \"avgHz\": 1000, \"peakHz\": 1004 },\n  \"sections\": [\n    { \"suite\": \"network\", \"status\": \"pass\" },\n    { \"suite\": \"mouse\", \"status\": \"pass\" }\n  ]\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/reports",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "reports"]
-            }
-          }
-        },
-        {
-          "name": "GET /api/reports/:id - Fetch Diagnostic Report (200)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Fetch diagnostic report returns 200 OK with saved data', function () {",
-                  "    pm.response.to.have.status(200);",
-                  "    const json = pm.response.json();",
-                  "    pm.expect(json.id).to.eql(pm.environment.get('reportId'));",
-                  "    pm.expect(json.summary).to.include('Postman Diagnostic Snapshot');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{userToken}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/reports/{{reportId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "reports", "{{reportId}}"]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "10. Audit Trail Verification",
+      "name": "9. Audit Trail Verification",
       "item": [
         {
           "name": "GET /api/audit-logs - Admin Verifies Audit Trail (200)",
@@ -1007,7 +928,6 @@
                   "    const actions = items.map(i => i.action);",
                   "    pm.expect(actions).to.include('auth.login');",
                   "    pm.expect(actions.some(a => a.includes('TICKET'))).to.eql(true);",
-                  "    pm.expect(actions).to.include('REPORT_CREATED');",
                   "});",
                   "pm.test('Unauthorized requests did not create success audit entries', function () {",
                   "    const items = pm.response.json().items;",

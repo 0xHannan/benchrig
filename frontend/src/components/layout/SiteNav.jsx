@@ -20,6 +20,9 @@ export default function SiteNav({ isDark, onToggleTheme }) {
   const [menu, setMenu] = useState(null); // null | 'more' | 'mobile'
   const [scrolled, setScrolled] = useState(false);
   const navRef = useRef(null);
+  const burgerRef = useRef(null);
+  const mobileMenuRef = useRef(null);
+  const prevMenuRef = useRef(null);
 
   useEffect(() => setMenu(null), [pathname]);
 
@@ -29,6 +32,16 @@ export default function SiteNav({ isDark, onToggleTheme }) {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    if (menu === 'mobile') {
+      const firstFocusable = mobileMenuRef.current?.querySelector('a, button');
+      firstFocusable?.focus();
+    } else if (prevMenuRef.current === 'mobile') {
+      burgerRef.current?.focus();
+    }
+    prevMenuRef.current = menu;
+  }, [menu]);
 
   useEffect(() => {
     if (!menu) return undefined;
@@ -114,10 +127,12 @@ export default function SiteNav({ isDark, onToggleTheme }) {
           </>
         )}
         <button
+          ref={burgerRef}
           type="button"
           className={`nav-burger ${menu === 'mobile' ? 'open' : ''}`}
           aria-label={menu === 'mobile' ? 'Close menu' : 'Open menu'}
           aria-expanded={menu === 'mobile'}
+          aria-controls="mobile-menu"
           onClick={() => setMenu(menu === 'mobile' ? null : 'mobile')}
         >
           <span />
@@ -156,6 +171,8 @@ export default function SiteNav({ isDark, onToggleTheme }) {
 
         {menu === 'mobile' ? (
           <motion.nav
+            id="mobile-menu"
+            ref={mobileMenuRef}
             className="mobile-menu"
             aria-label="Main"
             initial={{ opacity: 0 }}

@@ -7,16 +7,18 @@ import HardwarePanel from '../components/compute/HardwarePanel';
 import CpuBenchPanel from '../components/compute/CpuBenchPanel';
 import GpuBenchPanel from '../components/compute/GpuBenchPanel';
 import MemoryBenchPanel from '../components/compute/MemoryBenchPanel';
+import ThermalStabilityPanel from '../components/compute/ThermalStabilityPanel';
 
 const TABS = [
   { id: 1, name: 'Hardware' },
   { id: 2, name: 'CPU' },
   { id: 3, name: 'GPU' },
   { id: 4, name: 'Memory' },
+  { id: 5, name: 'Thermal Stability' },
 ];
 
 /** The part shown for each test; the rest show the graphics card. */
-const PARTS = { 2: 'cpu', 4: 'ram' };
+const PARTS = { 2: 'cpu', 4: 'ram', 5: 'cpu' };
 
 export default function ComputeDiagPage() {
   const { setComputeState } = useDiagnostics();
@@ -38,7 +40,7 @@ export default function ComputeDiagPage() {
     <>
       <SuiteShell
         title="Compute"
-        lede="CPU, GPU and memory benchmarks scored against reference hardware. The 3D scene pauses while they run."
+        lede="CPU, GPU (WebGPU / WebGL2), memory, and sustained-load stability benchmarks. The 3D scene pauses while they run."
         label="Compute benchmark suites"
         tests={TABS}
         active={active}
@@ -48,6 +50,7 @@ export default function ComputeDiagPage() {
         {active === 2 && <CpuBenchPanel />}
         {active === 3 && <GpuBenchPanel />}
         {active === 4 && <MemoryBenchPanel />}
+        {active === 5 && <ThermalStabilityPanel />}
       </SuiteShell>
     </>
   );

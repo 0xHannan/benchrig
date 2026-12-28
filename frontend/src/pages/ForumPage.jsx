@@ -89,7 +89,7 @@ export default function ForumPage() {
             >
               <option value="newest">Newest</option>
               <option value="rating">Top rated</option>
-              <option value="discussed">Most discussed</option>
+              <option value="comments">Most discussed</option>
             </select>
           </div>
 

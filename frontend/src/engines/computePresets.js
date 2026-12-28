@@ -1,7 +1,7 @@
 /**
- * Benchmark presets + approximate reference scores for cross-platform context.
- * Reference numbers are scaled to mirror public Geekbench-6 / relative-GPU ratios;
- * they are approximations for comparison, not certified results.
+ * Benchmark presets + approximate relative BenchRig Index reference entries.
+ * Reference numbers are rough relative tiers for orientation, not certified
+ * third-party benchmark results. GPU references apply to the WebGL2 ray-march path.
  */
 
 export const CPU_PRESETS = [
@@ -12,6 +12,7 @@ export const CPU_PRESETS = [
 ];
 
 export const GPU_PRESETS = [
+  { name: 'Mobile · 540p', width: 960, height: 540, complexity: 48, durationMs: 6000, desc: 'Lightweight mobile / iGPU volumetric load' },
   { name: '720p · Light', width: 1280, height: 720, complexity: 64, durationMs: 8000, desc: 'Entry volumetric ray-march at 720p' },
   { name: '1080p · Medium', width: 1920, height: 1080, complexity: 96, durationMs: 10000, desc: 'Standard 1080p volumetric load' },
   { name: '1440p · Heavy', width: 2560, height: 1440, complexity: 128, durationMs: 12000, desc: 'Demanding 1440p volumetric load' },

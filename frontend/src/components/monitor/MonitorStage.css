@@ -247,20 +247,12 @@
   margin-top: -45px;
   border-radius: 12px;
   background: #dfd0b8;
-  animation: motion-sweep linear infinite alternate;
+  will-change: transform;
 }
 .motion-box.sharp {
   border-radius: 0;
   background: #fff;
   box-shadow: 0 0 0 2px #000 inset;
-}
-@keyframes motion-sweep {
-  from {
-    left: 0;
-  }
-  to {
-    left: calc(100% - 90px);
-  }
 }
 
 .mon-refresh {
@@ -272,7 +264,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
+  left: 0;
   width: 80px;
   background: #fff;
-  animation: motion-sweep linear infinite alternate;
+  will-change: transform;
 }

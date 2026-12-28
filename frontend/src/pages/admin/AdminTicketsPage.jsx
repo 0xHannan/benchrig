@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import TicketDetail, {
@@ -63,7 +62,8 @@ export default function AdminTicketsPage() {
       if (statusFilter === 'resolved' && t.status !== 'resolved' && t.status !== 'closed')
         return false;
       if (q) {
-        const hay = `${t.subject} ${t.category} ${t.author?.email || ''} ${t.author?.displayName || ''}`.toLowerCase();
+        const authorLabel = t.authorName || t.author?.displayName || t.author?.email || '';
+        const hay = `${t.subject} ${t.category || ''} ${authorLabel}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -86,19 +86,6 @@ export default function AdminTicketsPage() {
       setStatusBusy(false);
     }
   };
-
-  if (!isInitialized) return <LoadingSpinner text="Checking permissions…" />;
-  if (!isAdmin) {
-    return (
-      <div className="card">
-        <h2>Admin access required</h2>
-        <p className="muted">You need administrator permissions to manage tickets.</p>
-        <Link className="btn btn-primary" to="/">
-          Back to Dashboard
-        </Link>
-      </div>
-    );
-  }
 
   return (
     <>
@@ -166,9 +153,9 @@ export default function AdminTicketsPage() {
                       </span>
                     </div>
                     <div className="atk-item-meta muted">
-                      <span>{t.author?.displayName || t.author?.email || 'User'}</span>
+                      <span>{t.authorName || t.author?.displayName || t.author?.email || 'User'}</span>
                       <span>·</span>
-                      <span>{t.category}</span>
+                      <span>{t.category || 'general'}</span>
                       <span>·</span>
                       <span>{timeAgo(t.createdAt)}</span>
                     </div>
@@ -186,11 +173,12 @@ export default function AdminTicketsPage() {
                       <p className="muted atk-detail-sub">
                         From{' '}
                         <b>
-                          {selectedTicket.author?.displayName ||
+                          {selectedTicket.authorName ||
+                            selectedTicket.author?.displayName ||
                             selectedTicket.author?.email ||
                             'User'}
                         </b>{' '}
-                        · {selectedTicket.category} · {timeAgo(selectedTicket.createdAt)}
+                        · {selectedTicket.category || 'general'} · {timeAgo(selectedTicket.createdAt)}
                       </p>
                     </div>
                     <span className={`badge ${ticketStatusClass(selectedTicket.status)}`}>

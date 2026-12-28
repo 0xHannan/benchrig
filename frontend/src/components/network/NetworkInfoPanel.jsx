@@ -1,4 +1,7 @@
+import { useState, useMemo } from 'react';
 import { useDiagnostics } from '../../context/DiagnosticContext';
+import { evaluateVpnHeuristic, checkWebRtcIceCandidates } from '../../hardware/network';
+import CapabilityBadge from '../shared/CapabilityBadge';
 import LoadingSpinner from '../shared/LoadingSpinner';
 import './NetworkInfoPanel.css';
 
@@ -9,6 +12,19 @@ function dash(s) {
 export default function NetworkInfoPanel() {
   const { network } = useDiagnostics();
   const info = network.networkInfo;
+  const [iceResult, setIceResult] = useState(null);
+  const [checkingIce, setCheckingIce] = useState(false);
+
+  const vpn = useMemo(() => (info ? evaluateVpnHeuristic(info) : null), [info]);
+
+  const handleIceCheck = async () => {
+    setCheckingIce(true);
+    const res = await checkWebRtcIceCandidates();
+    setIceResult(res);
+    setCheckingIce(false);
+  };
+
+  const dns = info?.dnsTiming;
 
   return (
     <div className="card">
@@ -61,6 +77,106 @@ export default function NetworkInfoPanel() {
               </>
             )}
           </dl>
+
+          <div className="nd-group">
+            DNS Resolution Timing
+            <CapabilityBadge
+              kind="heuristic"
+              label="Browser-measured"
+              title="Combines a DoH probe RTT with PerformanceResourceTiming domainLookupEnd - domainLookupStart."
+            />
+          </div>
+          <dl className="kvs">
+            <dt>DoH probe RTT</dt>
+            <dd className="mono">
+              {dns?.dohRttMs != null ? `${dns.dohRttMs.toFixed(1)} ms` : 'N/A'}
+            </dd>
+            <dt>Resource lookup</dt>
+            <dd className="mono">
+              {dns?.resourceLookupMs != null
+                ? dns.resourceLookupMs > 0
+                  ? `${dns.resourceLookupMs.toFixed(1)} ms avg`
+                  : '0.0 ms (cached / TAO)'
+                : 'N/A'}
+            </dd>
+          </dl>
+          <p className="muted nd-note">
+            Browser Resource Timing returns 0 ms when DNS is cached or cross-origin lacks{' '}
+            <code>Timing-Allow-Origin</code>.
+          </p>
+
+          {vpn && (
+            <>
+              <div className="nd-group">
+                VPN / Proxy Heuristic
+                <CapabilityBadge
+                  kind="heuristic"
+                  label="Heuristic"
+                  title="Infers potential VPN/proxy use from timezone/locale mismatches, ISP/org keywords, and optional WebRTC ICE candidates."
+                />
+              </div>
+              <dl className="kvs">
+                <dt>Risk indicator</dt>
+                <dd>
+                  <span
+                    className={`badge ${
+                      vpn.riskLevel === 'low'
+                        ? 'badge-ok'
+                        : vpn.riskLevel === 'elevated'
+                          ? 'badge-bad'
+                          : 'badge-warn'
+                    }`}
+                  >
+                    {vpn.riskLevel}
+                  </span>
+                </dd>
+                <dt>Browser timezone</dt>
+                <dd>{dash(vpn.browserTz)}</dd>
+                <dt>IP timezone</dt>
+                <dd>
+                  {dash(vpn.ipTz)}
+                  {vpn.tzMismatch ? ' (mismatch)' : ''}
+                </dd>
+              </dl>
+              {vpn.signals.length > 0 ? (
+                <ul className="nd-signals">
+                  {vpn.signals.map((sig) => (
+                    <li key={sig}>{sig}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted nd-note">
+                  No timezone, locale, or hosting-keyword mismatch detected.
+                </p>
+              )}
+
+              <div className="nd-ice-row">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={handleIceCheck}
+                  disabled={checkingIce}
+                >
+                  {checkingIce ? 'Probing WebRTC…' : 'Check WebRTC ICE candidates'}
+                </button>
+              </div>
+              {iceResult && (
+                <div className="nd-ice-result muted">
+                  {!iceResult.supported ? (
+                    iceResult.error
+                  ) : (
+                    <>
+                      Found <b>{iceResult.totalCandidates}</b> candidates ({iceResult.hostCount} host,{' '}
+                      {iceResult.mdnsCount} mDNS-masked, {iceResult.relayCount} relay).
+                      {iceResult.srflxIps.length > 0 && (
+                        <> Public srflx: <code className="mono">{iceResult.srflxIps.join(', ')}</code></>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+            </>
+          )}
 
           <div className="nd-group">
             Location{' '}

@@ -86,6 +86,8 @@ export default function SolutionsPage() {
         (a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt),
       );
     }
+    // Always keep pinned articles first
+    list = [...list].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
     return list;
   }, [articles, debouncedSearch, category, tag, sort]);
 
@@ -149,7 +151,10 @@ export default function SolutionsPage() {
               </button>
             </div>
 
-            <span className="badge">{selectedArticle.category}</span>
+            <div style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+              <span className="badge">{selectedArticle.category}</span>
+              {selectedArticle.isPinned ? <span className="badge badge-warn">Pinned</span> : null}
+            </div>
             <h1>{selectedArticle.title}</h1>
             <p className="muted kb-meta">
               Updated {timeAgo(selectedArticle.updatedAt || selectedArticle.createdAt)}
@@ -285,7 +290,10 @@ export default function SolutionsPage() {
                   className="kb-card"
                   onClick={() => openArticle(a.id)}
                 >
-                  <span className="badge">{a.category}</span>
+                  <div style={{ display: 'flex', gap: '.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span className="badge">{a.category}</span>
+                    {a.isPinned ? <span className="badge badge-warn">Pinned</span> : null}
+                  </div>
                   <h3>{a.title}</h3>
                   <p className="muted kb-card-preview">{previewText(a.body)}</p>
                   <div className="kb-card-foot">

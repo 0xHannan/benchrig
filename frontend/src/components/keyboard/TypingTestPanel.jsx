@@ -35,6 +35,50 @@ function generatePassage() {
   return parts.join(' ');
 }
 
+function compareWords(targetStr, typedStr) {
+  const expectedWords = targetStr.trim().length > 0 ? targetStr.trim().split(/\s+/) : [];
+  const hasTrailingSpace = typedStr.endsWith(' ');
+  const typedTrimmed = typedStr.trim();
+  const typedWords = typedTrimmed.length > 0 ? typedTrimmed.split(/\s+/) : [];
+
+  let correctChars = 0;
+  let totalChars = 0;
+  let errorCount = 0;
+
+  for (let i = 0; i < typedWords.length; i++) {
+    const tw = typedWords[i];
+    const ew = expectedWords[i] || '';
+    const minLen = Math.min(tw.length, ew.length);
+    const maxLen = Math.max(tw.length, ew.length);
+    const isCurrentWord = i === typedWords.length - 1 && !hasTrailingSpace;
+
+    for (let j = 0; j < minLen; j++) {
+      if (tw[j] === ew[j]) correctChars++;
+      else errorCount++;
+    }
+    if (isCurrentWord) {
+      if (tw.length > ew.length) errorCount += tw.length - ew.length;
+    } else {
+      errorCount += maxLen - minLen;
+    }
+    totalChars += tw.length;
+
+    if (i < typedWords.length - 1 || hasTrailingSpace) {
+      if (i < expectedWords.length - 1) correctChars++;
+      totalChars++;
+    }
+  }
+
+  return {
+    correctChars,
+    totalChars,
+    errorCount,
+    expectedWords,
+    typedWords,
+    hasTrailingSpace,
+  };
+}
+
 export default function TypingTestPanel() {
   const { setKeyboardState } = useDiagnostics();
   const [target, setTarget] = useState(() => generatePassage());
@@ -61,20 +105,15 @@ export default function TypingTestPanel() {
   }, []);
 
   const recompute = (val) => {
-    const tgt = targetRef.current;
-    const n = Math.min(val.length, tgt.length);
-    let correct = 0;
-    for (let i = 0; i < n; i++) {
-      if (val[i] === tgt[i]) correct++;
-    }
-    setErrors(val.length - correct);
+    const { correctChars, totalChars, errorCount } = compareWords(targetRef.current, val);
+    setErrors(errorCount);
     const elapsed = startedRef.current
       ? Math.max(0.001, Math.min(60, (performance.now() - startRef.current) / 1000))
       : 0.001;
     const minutes = elapsed / 60;
-    setWpm(correct / 5 / minutes);
-    setRawWpm(val.length / 5 / minutes);
-    setAccuracy(val.length > 0 ? (correct * 100) / val.length : 0);
+    setWpm(correctChars / 5 / minutes);
+    setRawWpm(totalChars / 5 / minutes);
+    setAccuracy(totalChars > 0 ? (correctChars * 100) / totalChars : 0);
   };
 
   const finish = () => {
@@ -85,15 +124,13 @@ export default function TypingTestPanel() {
       timerRef.current = null;
     }
     setDone(true);
-    const val = typedRef.current;
-    const tgt = targetRef.current;
-    const n = Math.min(val.length, tgt.length);
-    let correct = 0;
-    for (let i = 0; i < n; i++) {
-      if (val[i] === tgt[i]) correct++;
-    }
+    const { correctChars, totalChars, errorCount } = compareWords(
+      targetRef.current,
+      typedRef.current
+    );
+    setErrors(errorCount);
     const dur = Math.min(60, Math.max(1, (performance.now() - startRef.current) / 1000));
-    const res = calculateWpm(correct, val.length, dur);
+    const res = calculateWpm(correctChars, totalChars, dur);
     setWpm(res.wpm);
     setRawWpm(res.rawWpm);
     setAccuracy(res.accuracyPercent);
@@ -155,19 +192,50 @@ export default function TypingTestPanel() {
       </p>
 
       <div className="typing-passage">
-        {Array.from(target).map((ch, i) => {
-          let cls = 'tc-pending';
-          if (i < typed.length) {
-            cls = typed[i] === ch ? 'tc-correct' : 'tc-wrong';
-          } else if (i === typed.length) {
-            cls = 'tc-cursor';
-          }
-          return (
-            <span key={i} className={cls}>
-              {ch}
-            </span>
-          );
-        })}
+        {(() => {
+          const { expectedWords, typedWords, hasTrailingSpace } = compareWords(target, typed);
+          const activeWordIdx = hasTrailingSpace
+            ? typedWords.length
+            : Math.max(0, typedWords.length - 1);
+          return expectedWords.map((word, wi) => {
+            const tw = typedWords[wi];
+            const isTyped = wi < typedWords.length;
+            const isActive = wi === activeWordIdx && typed.length > 0;
+            const isCursorStart = typed.length === 0 && wi === 0;
+            return (
+              <span key={wi}>
+                {Array.from(word).map((ch, ci) => {
+                  let cls = 'tc-pending';
+                  if (isCursorStart && ci === 0) {
+                    cls = 'tc-cursor';
+                  } else if (isTyped && ci < tw.length) {
+                    cls = tw[ci] === ch ? 'tc-correct' : 'tc-wrong';
+                  } else if (isActive && tw && ci === tw.length) {
+                    cls = 'tc-cursor';
+                  } else if (isActive && !tw && ci === 0) {
+                    cls = 'tc-cursor';
+                  } else if (isTyped && !isActive && ci >= tw.length) {
+                    cls = 'tc-wrong';
+                  }
+                  return (
+                    <span key={ci} className={cls}>
+                      {ch}
+                    </span>
+                  );
+                })}
+                {wi < expectedWords.length - 1 && (
+                  <span
+                    className={
+                      isActive && tw && tw.length >= word.length ? 'tc-cursor' : 'tc-pending'
+                    }
+                  >
+                    {' '}
+                  </span>
+                )}
+              </span>
+            );
+          });
+        })()}
       </div>
 
       <textarea

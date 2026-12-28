@@ -15,15 +15,29 @@ import { JwtStrategy } from './jwt.strategy';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>(
-          'JWT_SECRET',
-          'dev-secret-change-in-production',
-        ),
-        signOptions: {
-          expiresIn: configService.get<string>('JWT_EXPIRES_IN', '7d') as any,
-        },
-      }),
+      useFactory: (configService: ConfigService) => {
+        const isProd = configService.get<string>('NODE_ENV') === 'production';
+        const secret = configService.get<string>('JWT_SECRET');
+        const effectiveSecret = secret || 'dev-secret-change-in-production';
+
+        if (
+          isProd &&
+          (!secret ||
+            secret === 'dev-secret-change-in-production' ||
+            secret.length < 32)
+        ) {
+          throw new Error(
+            'JWT_SECRET must be set to a non-default string of at least 32 characters in production',
+          );
+        }
+
+        return {
+          secret: effectiveSecret,
+          signOptions: {
+            expiresIn: configService.get<string>('JWT_EXPIRES_IN', '7d') as any,
+          },
+        };
+      },
     }),
   ],
   controllers: [AuthController],

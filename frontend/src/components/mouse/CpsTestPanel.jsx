@@ -42,7 +42,8 @@ export default function CpsTestPanel() {
     }
     const dur = durationRef.current;
     const finalClicks = clicksRef.current;
-    const finalCps = calculateCps(finalClicks, dur);
+    const scoredClicks = Math.max(0, finalClicks - 1);
+    const finalCps = calculateCps(scoredClicks, dur);
     setCps(finalCps);
     setActive(false);
     setDone(true);
@@ -60,7 +61,7 @@ export default function CpsTestPanel() {
       clicksRef.current += 1;
       setClicks(clicksRef.current);
       const elapsed = (performance.now() - startRef.current) / 1000;
-      setCps(elapsed > 0 ? clicksRef.current / elapsed : 0);
+      setCps(elapsed > 0 && clicksRef.current > 1 ? (clicksRef.current - 1) / elapsed : 0);
       return;
     }
     if (cooldown) return;
@@ -75,7 +76,11 @@ export default function CpsTestPanel() {
       const elapsed = (performance.now() - startRef.current) / 1000;
       const rem = Math.max(0, durationRef.current - elapsed);
       setRemaining(rem);
-      setCps(elapsed > 0 ? clicksRef.current / Math.min(elapsed, durationRef.current) : 0);
+      setCps(
+        elapsed > 0 && clicksRef.current > 1
+          ? (clicksRef.current - 1) / Math.min(elapsed, durationRef.current)
+          : 0
+      );
       if (elapsed >= durationRef.current) {
         finish();
       }

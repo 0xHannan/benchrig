@@ -24,12 +24,16 @@ export default function KeyPollingRatePanel() {
 
   const calcPeakHz = (times) => {
     if (times.length < 3) return 0;
-    let min = Infinity;
+    const deltas = [];
     for (let i = 1; i < times.length; i++) {
       const d = times[i] - times[i - 1];
-      if (d > 0 && d < min) min = d;
+      if (d > 0) deltas.push(d);
     }
-    return min < Infinity ? 1000.0 / min : 0;
+    if (deltas.length === 0) return 0;
+    deltas.sort((a, b) => a - b);
+    // Use 3rd-smallest delta when >= 5 samples to reject single-sample outliers
+    const targetDelta = deltas.length >= 5 ? deltas[2] : deltas[0];
+    return targetDelta > 0 ? 1000.0 / targetDelta : 0;
   };
 
   const onDown = (e) => {

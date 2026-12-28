@@ -100,9 +100,16 @@ export class AuditService {
       qb.andWhere('log.actorId = :actorId', { actorId: query.actorId });
     }
     if (query.entityType) {
-      qb.andWhere('log.entityType = :entityType', {
-        entityType: query.entityType,
-      });
+      const raw = query.entityType.trim();
+      const snake = raw
+        .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+        .replace(/[-\s]+/g, '_')
+        .toLowerCase();
+      const compact = raw.replace(/[_\-\s]+/g, '').toLowerCase();
+      qb.andWhere(
+        '(LOWER(log.entityType) = LOWER(:raw) OR LOWER(log.entityType) = :snake OR REPLACE(LOWER(log.entityType), \'_\', \'\') = :compact)',
+        { raw, snake, compact },
+      );
     }
 
     const [items, total] = await qb

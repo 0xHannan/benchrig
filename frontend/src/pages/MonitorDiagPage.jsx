@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SuiteShell from '../components/shared/SuiteShell';
 import { useDiagnostics } from '../context/DiagnosticContext';
 import { calculateRefreshRate, fromFrameDeltas } from '../engines/miscEngines';
 import { measureFrameDeltas } from '../hardware/monitor';
 import MonitorStage from '../components/monitor/MonitorStage';
+import ColorGamutPanel from '../components/monitor/ColorGamutPanel';
+import MultiMonitorPanel from '../components/monitor/MultiMonitorPanel';
+import CapabilityBadge from '../components/shared/CapabilityBadge';
 import MetricCard from '../components/shared/MetricCard';
 import { live, setScenePaused } from '../scene/director';
 import './MonitorDiagPage.css';
@@ -22,6 +25,8 @@ const SCREEN_PATTERN = {
   RefreshBars: 7,
   Gamma: 4,
   ResponseTime: 7,
+  ColorGamut: 3,
+  MultiMonitor: 2,
 };
 
 const TABS = [
@@ -29,7 +34,8 @@ const TABS = [
     id: 1,
     name: 'Dead Pixel',
     mode: 'DeadPixel',
-    desc: 'Cycle solid colors fullscreen to find stuck (always-on) or dead (always-off) pixels.',
+    badge: { kind: 'visual', label: 'Visual inspection' },
+    desc: 'Cycle solid colors fullscreen to visually find stuck (always-on) or dead (always-off) pixels.',
     tips: [
       'Use Black to find bright stuck pixels, White to find dark dead ones.',
       'Cycle R/G/B to catch single sub-pixel faults.',
@@ -40,7 +46,8 @@ const TABS = [
     id: 2,
     name: 'Uniformity',
     mode: 'Uniformity',
-    desc: 'Solid mid-tones reveal brightness/color uniformity issues across the panel.',
+    badge: { kind: 'visual', label: 'Visual inspection' },
+    desc: 'Solid mid-tones reveal visible brightness or tint uniformity issues across the panel.',
     tips: [
       'Look for darker corners or edges, or tinted patches.',
       'The 3x3 grid helps compare zones.',
@@ -51,29 +58,36 @@ const TABS = [
     id: 3,
     name: 'Color & Gradients',
     mode: 'Gradient',
-    desc: 'Smooth gradients expose colour banding and posterization.',
+    badge: { kind: 'visual', label: 'Visual inspection' },
+    desc: 'Smooth gradients expose visible colour banding and posterization.',
     tips: [
       'A good panel shows a smooth ramp with no visible steps.',
       'Check grayscale and each primary.',
-      'Banding often means 6-bit + dithering.',
+      'Banding often means 6-bit + dithering or heavy compression.',
     ],
   },
   {
     id: 4,
-    name: 'Contrast Ratio',
+    name: 'Visual Black/White Level Check',
     mode: 'Contrast',
-    desc: 'Near-black and near-white steps test shadow/highlight detail (black & white crush).',
+    badge: {
+      kind: 'visual',
+      label: 'Visual only',
+      title: 'Checks shadow/highlight clipping visually; cannot measure hardware contrast ratio.',
+    },
+    desc: 'Near-black and near-white steps visually test shadow and highlight detail (black & white crush). This does not measure a numeric hardware contrast ratio.',
     tips: [
       'You should distinguish every adjacent step.',
       'Lost dark steps = black crush; lost bright steps = white clipping.',
-      'Adjust brightness/contrast until all are visible.',
+      'Adjust brightness/contrast until all steps are visible.',
     ],
   },
   {
     id: 5,
     name: 'Sharpness & Text',
     mode: 'Sharpness',
-    desc: 'A 1-pixel checkerboard and text samples reveal softness or bad scaling.',
+    badge: { kind: 'visual', label: 'Visual inspection' },
+    desc: 'A 1-pixel checkerboard and text samples reveal softness or scaling artifacts.',
     tips: [
       'The checker should look crisp, not shimmering or gray.',
       'Text should be sharp at every size.',
@@ -84,10 +98,11 @@ const TABS = [
     id: 6,
     name: 'Viewing Angles',
     mode: 'ViewingAngle',
-    desc: 'A uniform field + gradient to judge colour/brightness shift off-axis.',
+    badge: { kind: 'visual', label: 'Visual inspection' },
+    desc: 'A uniform field + gradient to visually judge colour/brightness shift off-axis.',
     tips: [
       'Move your head side to side and up/down.',
-      'TN panels shift a lot; IPS/VA much less.',
+      'TN panels shift noticeably; IPS/VA much less.',
       'Watch the corners for colour change.',
     ],
   },
@@ -95,55 +110,96 @@ const TABS = [
     id: 7,
     name: 'Backlight Bleed',
     mode: 'Backlight',
-    desc: 'Pure black in a dark room shows backlight bleed, clouding, and IPS glow.',
+    badge: { kind: 'visual', label: 'Visual inspection' },
+    desc: 'Pure black in a dark room reveals backlight bleed, clouding, and IPS glow.',
     tips: [
-      'Dim the lights for an accurate result.',
+      'Dim the lights for an accurate visual check.',
       'Look for lighter glow at edges/corners.',
       'Some IPS glow is normal at an angle.',
     ],
   },
   {
     id: 8,
-    name: 'Ghosting & Motion',
+    name: 'Visual Motion/Ghosting Test',
     mode: 'Ghosting',
-    desc: 'Moving blocks on light/dark rows reveal ghosting and motion blur.',
+    badge: {
+      kind: 'visual',
+      label: 'Visual only',
+      title: 'Eye-tracked motion blur/ghosting check; cannot measure pixel GtG milliseconds.',
+    },
+    desc: 'Moving blocks on light/dark rows help you visually inspect ghosting and motion blur. It does not output quantitative response-time milliseconds.',
     tips: [
       'Track a block with your eyes. Trails behind it are ghosting.',
       'Raise the speed to stress the panel.',
-      'Enable overdrive in your monitor OSD to compare.',
+      'Compare overdrive settings in your monitor OSD.',
     ],
   },
   {
     id: 9,
     name: 'Refresh Rate',
     mode: 'RefreshBars',
+    badge: {
+      kind: 'exact',
+      label: 'rAF Timing',
+      title: 'Measured via requestAnimationFrame intervals; subject to browser/OS frame pacing caps.',
+    },
     desc: 'Measure the actual refresh rate your browser renders at, with frame jitter and dropped frames.',
     tips: [
       "Pick your panel's rated rate, then measure.",
-      'Measured should match within ~1 Hz.',
-      'Use the motion pattern to spot tearing/stutter.',
+      'Measured should match within ~1 Hz when uncapped.',
+      'Use the motion pattern to spot tearing or stutter.',
     ],
   },
   {
     id: 10,
     name: 'Gamma',
     mode: 'Gamma',
-    desc: 'Match the 1-pixel line blocks to the solid patches to read your display gamma.',
+    badge: { kind: 'visual', label: 'Visual estimate' },
+    desc: 'Match the 1-pixel line blocks to the solid patches to visually estimate your display gamma.',
     tips: [
       'Step back from the screen.',
-      'The patch that blends with the lines beside it is your gamma.',
-      'Most content targets 2.2.',
+      'The patch that blends with the lines beside it is close to your gamma.',
+      'Most SDR content targets 2.2.',
     ],
   },
   {
     id: 11,
-    name: 'Response Time',
+    name: 'Visual Pixel Transition Check',
     mode: 'ResponseTime',
-    desc: 'A fast, sharp-edged moving box stresses pixel transitions (G2G) and overdrive.',
+    badge: {
+      kind: 'visual',
+      label: 'Visual only',
+      title: 'Qualitative transition blur/overshoot check; cannot measure true GtG ms without a photodiode.',
+    },
+    desc: 'A fast, sharp-edged moving box highlights visual smearing and overdrive overshoot. Browsers cannot measure true GtG response time in milliseconds without a hardware photodiode.',
     tips: [
-      'Trails/smearing indicate slow response.',
-      'A faint inverted trail means overdrive overshoot.',
-      'Compare overdrive settings in your OSD.',
+      'Dark or bright trails indicate slower pixel transitions.',
+      'A faint inverted halo means aggressive overdrive overshoot.',
+      'Compare overdrive settings in your monitor OSD.',
+    ],
+  },
+  {
+    id: 12,
+    name: 'Color Gamut & HDR',
+    mode: 'ColorGamut',
+    badge: { kind: 'exact', label: 'Media Queries + Visual' },
+    desc: 'Inspect browser-reported gamut and HDR support (sRGB, Display P3, Rec.2020, dynamic-range, bit depth) plus a visual P3 vs sRGB canvas comparison.',
+    tips: [
+      'Media queries reflect what the browser/OS reports for this display.',
+      'Wide-gamut differences are only visible on P3/HDR-capable panels.',
+      'Calibrated Delta-E and gamut % require a hardware colorimeter.',
+    ],
+  },
+  {
+    id: 13,
+    name: 'Multi-Monitor',
+    mode: 'MultiMonitor',
+    badge: { kind: 'chromium', label: 'Window Mgmt API' },
+    desc: 'View current display properties on any browser, or enumerate all connected monitors on Chromium-based browsers.',
+    tips: [
+      'Single-screen info (resolution, DPR, orientation, colorDepth) works everywhere.',
+      'Multi-monitor enumeration uses window.getScreenDetails() and requires permission.',
+      'Drag the browser window to another screen to re-check current display details.',
     ],
   },
 ];
@@ -156,8 +212,32 @@ export default function MonitorDiagPage() {
   const [expectedHz, setExpectedHz] = useState(60);
   const [measuring, setMeasuring] = useState(false);
   const [stats, setStats] = useState(null);
+  const measureAbortRef = useRef(null);
 
   const tab = TABS.find((t) => t.id === active) || TABS[0];
+
+  const cancelMeasure = useCallback(() => {
+    if (measureAbortRef.current) {
+      measureAbortRef.current.abort();
+      measureAbortRef.current = null;
+    }
+    setMeasuring(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (measureAbortRef.current) {
+        measureAbortRef.current.abort();
+        measureAbortRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (active !== 9) {
+      cancelMeasure();
+    }
+  }, [active, cancelMeasure]);
 
   useEffect(() => {
     live.screenPattern = SCREEN_PATTERN[tab.mode] || 0;
@@ -184,10 +264,28 @@ export default function MonitorDiagPage() {
     setMonitorState({ isFullscreen: false });
   };
 
+  const handleColorCaps = useCallback(
+    (caps) => {
+      setMonitorState({ colorCapabilities: caps });
+    },
+    [setMonitorState]
+  );
+
+  const handleScreens = useCallback(
+    (screenInfo) => {
+      setMonitorState({ screens: screenInfo });
+    },
+    [setMonitorState]
+  );
+
   const measureRefresh = async () => {
+    cancelMeasure();
+    const controller = new AbortController();
+    measureAbortRef.current = controller;
     setMeasuring(true);
     try {
-      const deltas = await measureFrameDeltas(2500);
+      const deltas = await measureFrameDeltas(2500, { signal: controller.signal });
+      if (controller.signal.aborted) return;
       if (!deltas || deltas.length === 0) {
         setStats(null);
         return;
@@ -207,9 +305,14 @@ export default function MonitorDiagPage() {
       setStats(s);
       setMonitorState({ refreshRate: calculateRefreshRate(hz, expectedHz) });
     } catch {
-      setStats(null);
+      if (!controller.signal.aborted) {
+        setStats(null);
+      }
     } finally {
-      setMeasuring(false);
+      if (measureAbortRef.current === controller) {
+        measureAbortRef.current = null;
+        setMeasuring(false);
+      }
     }
   };
 
@@ -225,7 +328,7 @@ export default function MonitorDiagPage() {
     <>
       <SuiteShell
         title="Monitor"
-        lede="Fullscreen patterns for panel quality and a live refresh-rate reading. Press Esc to leave a pattern."
+        lede="Fullscreen visual patterns, colour gamut & HDR checks, multi-monitor info, and live refresh-rate timing. Press Esc to leave a pattern."
         label="Monitor diagnostic tests"
         tests={TABS}
         active={active}
@@ -234,6 +337,13 @@ export default function MonitorDiagPage() {
         <div className="card">
           <div className="panel-head">
             <h3>{tab.name}</h3>
+            {tab.badge && (
+              <CapabilityBadge
+                kind={tab.badge.kind}
+                label={tab.badge.label}
+                title={tab.badge.title}
+              />
+            )}
           </div>
           <p className="muted">{tab.desc}</p>
           <ul className="mon-tips">
@@ -257,6 +367,7 @@ export default function MonitorDiagPage() {
                 >
                   <option value={60}>60 Hz</option>
                   <option value={75}>75 Hz</option>
+                  <option value={90}>90 Hz</option>
                   <option value={120}>120 Hz</option>
                   <option value={144}>144 Hz</option>
                   <option value={165}>165 Hz</option>
@@ -270,6 +381,16 @@ export default function MonitorDiagPage() {
                 >
                   {measuring ? 'Measuring…' : 'Measure refresh rate'}
                 </button>
+              </div>
+              <div className="mon-cap-notice">
+                <CapabilityBadge
+                  kind="heuristic"
+                  label="Mobile / Safari Cap"
+                  title="Safari on iOS/macOS and Low Power Mode cap requestAnimationFrame at 60 Hz even on 120 Hz ProMotion panels."
+                />
+                <span className="muted">
+                  On mobile ProMotion displays, Safari and battery-saver modes commonly cap web rendering at 60 Hz even when the hardware panel supports 90–120 Hz.
+                </span>
               </div>
               {stats && stats.frames > 0 && (
                 <div className="result-grid">
@@ -297,6 +418,10 @@ export default function MonitorDiagPage() {
                 Launch motion smoothness pattern
               </button>
             </>
+          ) : active === 12 ? (
+            <ColorGamutPanel onDetected={handleColorCaps} />
+          ) : active === 13 ? (
+            <MultiMonitorPanel onDetected={handleScreens} />
           ) : (
             <button
               type="button"

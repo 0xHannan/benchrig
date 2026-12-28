@@ -11,6 +11,7 @@ import {
   addCustomServer,
 } from '../../hardware/network';
 import SpeedGauge from './SpeedGauge';
+import CapabilityBadge from '../shared/CapabilityBadge';
 import './SpeedTestPanel.css';
 
 function fmt(v) {
@@ -96,7 +97,7 @@ export default function SpeedTestPanel() {
       setNetworkState({
         downloadMbps: dl.mbps,
         bufferbloat: dl.bloatMs,
-        loadedPingMs: (avgPing || minPing) + dl.bloatMs,
+        loadedPingMs: dl.loadedPingMs > 0 ? dl.loadedPingMs : (dl.idlePingMs || avgPing || minPing) + dl.bloatMs,
         liveMbps: 0,
         phase: 'upload',
       });
@@ -299,6 +300,21 @@ export default function SpeedTestPanel() {
               <span className="st-conn-label">Server</span>
               <span className="st-conn-val">{selectedServerObj.name}</span>
             </div>
+            {network.stabilityResult && (
+              <div className="st-conn">
+                <span className="st-conn-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                  HTTP Probe Failure Rate
+                  <CapabilityBadge
+                    kind="heuristic"
+                    label="Heuristic"
+                    title="TCP/HTTP probes cannot observe raw UDP or ICMP packet loss."
+                  />
+                </span>
+                <span className="st-conn-val mono">
+                  {network.stabilityResult.packetLossPercent.toFixed(0)}%
+                </span>
+              </div>
+            )}
           </>
         ) : (
           <span className="muted">Detecting connection…</span>

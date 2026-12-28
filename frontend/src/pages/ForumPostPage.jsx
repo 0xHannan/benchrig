@@ -33,6 +33,7 @@ export default function ForumPostPage() {
 
   const [myRating, setMyRating] = useState(0);
   const [rateBusy, setRateBusy] = useState(false);
+  const [rateErr, setRateErr] = useState('');
 
   const [commentText, setCommentText] = useState('');
   const [commentBusy, setCommentBusy] = useState(false);
@@ -61,12 +62,13 @@ export default function ForumPostPage() {
     const lookup = new Map();
     const roots = [];
     for (const c of comments) {
-      if (!c.parentId) {
+      const parentKey = c.parentCommentId || c.parentId || null;
+      if (!parentKey) {
         roots.push(c);
       } else {
-        const list = lookup.get(c.parentId) || [];
+        const list = lookup.get(parentKey) || [];
         list.push(c);
-        lookup.set(c.parentId, list);
+        lookup.set(parentKey, list);
       }
     }
     return { topLevelComments: roots, childrenLookup: lookup };
@@ -129,12 +131,13 @@ export default function ForumPostPage() {
     }
   };
 
-  const handleRate = async (score) => {
+  const handleRate = async (stars) => {
     if (!isLoggedIn || rateBusy) return;
     setRateBusy(true);
+    setRateErr('');
     try {
-      const updated = await api.put(`/api/forum/posts/${postId}/rating`, { score });
-      setMyRating(score);
+      const updated = await api.put(`/api/forum/posts/${postId}/rating`, { stars });
+      setMyRating(stars);
       if (updated) {
         setPost((prev) => ({
           ...prev,
@@ -144,8 +147,8 @@ export default function ForumPostPage() {
       } else {
         await loadPost();
       }
-    } catch {
-      /* ignore */
+    } catch (err) {
+      setRateErr(err?.message || 'Could not submit rating.');
     } finally {
       setRateBusy(false);
     }
@@ -169,9 +172,9 @@ export default function ForumPostPage() {
     }
   };
 
-  const handleReplyComment = async ({ parentId, body }) => {
+  const handleReplyComment = async ({ parentId, parentCommentId, body }) => {
     await api.post(`/api/forum/posts/${postId}/comments`, {
-      parentId,
+      parentCommentId: parentCommentId || parentId,
       body,
     });
     await loadPost();
@@ -337,6 +340,11 @@ export default function ForumPostPage() {
                   : 'No ratings yet'}
               </span>
             </div>
+            {rateErr ? (
+              <p className="validation-message" role="alert" aria-live="polite" style={{ marginTop: '.4rem' }}>
+                {rateErr}
+              </p>
+            ) : null}
           </>
         )}
       </article>

@@ -52,7 +52,8 @@ export default function JitterClickPanel() {
       timerRef.current = null;
     }
     const dur = durationRef.current;
-    setCps(clicksRef.current / dur);
+    const scoredClicks = Math.max(0, clicksRef.current - 1);
+    setCps(scoredClicks / dur);
     setIrregularity(stdDevOfIntervals());
     setActive(false);
     setDone(true);
@@ -69,7 +70,7 @@ export default function JitterClickPanel() {
       timesRef.current.push(nowMs);
       setClicks(clicksRef.current);
       const el = (nowMs - startRef.current) / 1000;
-      setCps(el > 0 ? clicksRef.current / Math.min(el, durationSec) : 0);
+      setCps(el > 0 && clicksRef.current > 1 ? (clicksRef.current - 1) / Math.min(el, durationSec) : 0);
       return;
     }
     if (cooldown) return;

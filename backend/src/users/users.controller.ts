@@ -27,8 +27,18 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
-  findAll(@Query('search') search?: string) {
-    return this.usersService.findAll(search);
+  findAll(
+    @Query('search') search?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const parsedPage = page !== undefined ? parseInt(page, 10) : undefined;
+    const parsedLimit = limit !== undefined ? parseInt(limit, 10) : undefined;
+    return this.usersService.findAll(
+      search,
+      Number.isFinite(parsedPage) ? parsedPage : undefined,
+      Number.isFinite(parsedLimit) ? parsedLimit : undefined,
+    );
   }
 
   @Patch(':id/role')

@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { RequestUser } from '../common/decorators/current-user.decorator';
 import {
@@ -50,6 +51,19 @@ describe('TicketsService', () => {
     record: jest.fn().mockResolvedValue({}),
   };
 
+  const mockDataSource = {
+    transaction: jest.fn(async (cb: (manager: any) => Promise<any>) => {
+      const manager = {
+        getRepository: (entity: any) => {
+          if (entity === SupportTicket) return mockTicketRepo;
+          if (entity === TicketResponse) return mockResponseRepo;
+          return null;
+        },
+      };
+      return cb(manager);
+    }),
+  };
+
   beforeEach(async () => {
     jest.clearAllMocks();
     const moduleRef = await Test.createTestingModule({
@@ -61,6 +75,7 @@ describe('TicketsService', () => {
           useValue: mockResponseRepo,
         },
         { provide: AuditService, useValue: mockAuditService },
+        { provide: DataSource, useValue: mockDataSource },
       ],
     }).compile();
 

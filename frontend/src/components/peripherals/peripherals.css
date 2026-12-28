@@ -1,0 +1,230 @@
+.periph-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.75rem;
+}
+
+.periph-note {
+  margin-top: 0.9rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--r-sm);
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+  color: var(--text-1);
+  line-height: 1.45;
+}
+
+/* Touch & Trackpad */
+.touch-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 290px;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-0);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  margin: 0.8rem 0;
+}
+
+.touch-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+.touch-canvas-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  color: var(--text-2);
+  font-size: 0.92rem;
+  text-align: center;
+  padding: 1rem;
+}
+
+.gesture-zone {
+  margin-top: 0.9rem;
+  padding: 1rem;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  min-height: 76px;
+}
+
+/* Gamepad */
+.gp-sticks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.gp-stick-card {
+  padding: 0.9rem;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--bg-0);
+  text-align: center;
+}
+
+.gp-stick-svg {
+  width: 168px;
+  height: 168px;
+  display: block;
+  margin: 0.45rem auto 0.6rem;
+}
+
+.gp-stick-meta {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--text-1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.gp-buttons-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.8rem;
+}
+
+.gp-btn-cell {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 0.4rem 0.35rem 0.5rem;
+  background: var(--bg-0);
+  text-align: center;
+  overflow: hidden;
+  font-size: 0.76rem;
+  color: var(--text-1);
+  transition: border-color 0.08s ease;
+}
+
+.gp-btn-cell.pressed {
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.gp-btn-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--track);
+}
+
+.gp-btn-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.04s linear;
+}
+
+/* USB / Serial / MIDI */
+.dev-section-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+.dev-box {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-0);
+  padding: 1rem;
+}
+
+.dev-box-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.dev-kv-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.dev-kv {
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.dev-kv-label {
+  font-size: 0.72rem;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dev-kv-value {
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  color: var(--ink);
+  word-break: break-word;
+  margin-top: 0.15rem;
+}
+
+.midi-log {
+  margin-top: 0.75rem;
+  max-height: 160px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  padding: 0.45rem 0.65rem;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+}
+
+.midi-log-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.22rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.midi-log-row:last-child {
+  border-bottom: none;
+}
+
+.pressure-meter-track {
+  width: 100%;
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: var(--track);
+  overflow: hidden;
+  margin-top: 0.4rem;
+}
+
+.pressure-meter-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.05s linear;
+}

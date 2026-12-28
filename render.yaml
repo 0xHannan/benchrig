@@ -1,3 +1,7 @@
+# NOTE: Render's free PostgreSQL database expires after 30 days.
+# For a free-forever database, remove the `databases:` block below and set
+# DATABASE_URL manually in the Render dashboard to your Neon connection string
+# (https://neon.tech) with `sync: false`.
 databases:
   - name: benchrig-db
     databaseName: benchrig
@@ -11,7 +15,7 @@ services:
     plan: free
     rootDir: backend
     buildCommand: npm ci && npm run build
-    startCommand: npm run start:prod
+    startCommand: npm run migration:run && npm run start:prod
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
@@ -22,6 +26,10 @@ services:
         fromDatabase:
           name: benchrig-db
           property: connectionString
+      - key: DB_SSL
+        value: "true"
+      - key: DB_SYNCHRONIZE
+        value: "false"
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRES_IN

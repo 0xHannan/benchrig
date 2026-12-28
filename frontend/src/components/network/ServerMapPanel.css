@@ -1,7 +1,56 @@
+.server-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
 .server-map {
-  height: 280px;
+  height: 260px;
   width: 100%;
   border-radius: var(--r-sm);
   overflow: hidden;
   background: var(--bg-0);
+}
+.server-map-msg {
+  margin: 0.55rem 0 0;
+  font-size: 0.8rem;
+}
+.server-rtt-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.65rem 0 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.server-rtt-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-0);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.server-rtt-btn:hover:not(:disabled) {
+  background: var(--hover-tint);
+  border-color: var(--border-strong);
+}
+.server-rtt-btn.is-active {
+  border-color: var(--accent-strong);
+  background: var(--surface-3);
+  font-weight: 600;
+}
+.server-rtt-name {
+  text-align: left;
+}
+.server-rtt-val {
+  color: var(--text-2);
+  font-size: 0.78rem;
 }

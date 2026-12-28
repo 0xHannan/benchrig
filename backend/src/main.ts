@@ -1,13 +1,37 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import * as express from 'express';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 
+function validateProductionEnv() {
+  if (process.env.NODE_ENV !== 'production') {
+    return;
+  }
+  const jwtSecret = process.env.JWT_SECRET;
+  if (
+    !jwtSecret ||
+    jwtSecret === 'dev-secret-change-in-production' ||
+    jwtSecret.length < 32
+  ) {
+    throw new Error(
+      'FATAL: JWT_SECRET must be set to a non-default value of at least 32 characters in production.',
+    );
+  }
+  const corsOrigin = process.env.CORS_ORIGIN;
+  if (!corsOrigin || !corsOrigin.trim()) {
+    throw new Error(
+      'FATAL: CORS_ORIGIN must be explicitly set in production.',
+    );
+  }
+}
+
 async function bootstrap() {
+  validateProductionEnv();
+
   const app = await NestFactory.create(AppModule);
 
-  app.use('/api/network/up', express.raw({ type: '*/*', limit: '55mb' }));
+  app.use(helmet());
 
   app.setGlobalPrefix('api');
 

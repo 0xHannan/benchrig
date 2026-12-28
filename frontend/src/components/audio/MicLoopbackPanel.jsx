@@ -11,7 +11,7 @@ import {
 import './MicLoopbackPanel.css';
 
 export default function MicLoopbackPanel() {
-  const { setAudioState } = useDiagnostics();
+  const { audio, setAudioState } = useDiagnostics();
   const [capturing, setCapturing] = useState(false);
   const [loopback, setLoopback] = useState(false);
   const [levelDb, setLevelDb] = useState(-60);
@@ -31,7 +31,7 @@ export default function MicLoopbackPanel() {
 
   const startMic = async () => {
     setError('');
-    const ok = await startMicCapture();
+    const ok = await startMicCapture(audio?.inputDeviceId || '');
     if (!ok) {
       setError('Microphone permission denied or no input device found.');
       return;

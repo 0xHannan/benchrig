@@ -17,7 +17,11 @@ export class UsersService {
     private readonly auditService: AuditService,
   ) {}
 
-  async findAll(search?: string): Promise<User[]> {
+  async findAll(
+    search?: string,
+    page?: number,
+    limit?: number,
+  ): Promise<User[]> {
     const qb = this.userRepo
       .createQueryBuilder('user')
       .orderBy('user.createdAt', 'DESC');
@@ -27,6 +31,12 @@ export class UsersService {
         '(user.email ILIKE :search OR user.displayName ILIKE :search)',
         { search: `%${search.trim()}%` },
       );
+    }
+
+    if (page !== undefined || limit !== undefined) {
+      const safePage = Math.max(1, page ?? 1);
+      const safeLimit = Math.min(100, Math.max(1, limit ?? 25));
+      qb.skip((safePage - 1) * safeLimit).take(safeLimit);
     }
 
     return qb.getMany();

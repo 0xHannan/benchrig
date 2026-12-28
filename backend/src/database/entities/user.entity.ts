@@ -12,7 +12,6 @@ import { PostRating } from './post-rating.entity';
 import { SupportTicket } from './support-ticket.entity';
 import { TicketResponse } from './ticket-response.entity';
 import { SolutionArticle } from './solution-article.entity';
-import { DiagnosticReport } from './diagnostic-report.entity';
 import { AuditLog } from './audit-log.entity';
 
 export enum UserRole {
@@ -40,6 +39,9 @@ export class User {
   @Column({ type: 'enum', enum: UserRole, default: UserRole.User })
   role: UserRole;
 
+  @Column({ type: 'int', default: 0 })
+  tokenVersion: number;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
@@ -66,9 +68,6 @@ export class User {
 
   @OneToMany(() => SolutionArticle, (article) => article.author)
   solutionArticles: SolutionArticle[];
-
-  @OneToMany(() => DiagnosticReport, (report) => report.owner)
-  diagnosticReports: DiagnosticReport[];
 
   @OneToMany(() => AuditLog, (log) => log.actor)
   auditLogs: AuditLog[];

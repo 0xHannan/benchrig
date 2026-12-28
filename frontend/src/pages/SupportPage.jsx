@@ -71,7 +71,7 @@ export default function SupportPage() {
     try {
       const created = await api.post('/api/tickets', {
         subject: subject.trim(),
-        category,
+        ...(category ? { category } : {}),
         body: body.trim(),
       });
       setSubject('');
@@ -178,11 +178,15 @@ export default function SupportPage() {
             </div>
 
             {submitErr ? (
-              <p className="validation-message" role="alert">
+              <p className="validation-message" role="alert" aria-live="polite">
                 {submitErr}
               </p>
             ) : null}
-            {submitted ? <p className="sup-ok">✓ Ticket submitted.</p> : null}
+            {submitted ? (
+              <p className="sup-ok" role="status" aria-live="polite">
+                ✓ Ticket submitted.
+              </p>
+            ) : null}
 
             <button type="submit" className="btn btn-primary sup-submit" disabled={submitting}>
               {submitting ? 'Submitting…' : 'Submit ticket'}
@@ -245,7 +249,7 @@ export default function SupportPage() {
                       <div className="sup-card-main">
                         <span className="sup-subject">{t.subject}</span>
                         <span className="muted sup-meta">
-                          {t.category} · {timeAgo(t.createdAt)}
+                          {t.category || 'general'} · {timeAgo(t.createdAt)}
                         </span>
                       </div>
                       <div className="sup-card-badges">

@@ -59,6 +59,10 @@ export class SolutionArticle {
   @Column({ type: 'boolean', default: false })
   isPublished: boolean;
 
+  @Index()
+  @Column({ type: 'boolean', default: false })
+  isPinned: boolean;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 

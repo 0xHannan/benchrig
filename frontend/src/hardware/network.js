@@ -14,6 +14,28 @@ const CF = {
 const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 let SERVERS = [];
 
+/**
+ * Fill a TypedArray with cryptographically random incompressible bytes,
+ * respecting crypto.getRandomValues' 65,536-byte per-call quota.
+ */
+export function fillRandomBytes(target) {
+  const MAX_CHUNK = 65_536;
+  const view =
+    target instanceof Uint8Array
+      ? target
+      : new Uint8Array(target.buffer, target.byteOffset, target.byteLength);
+  for (let offset = 0; offset < view.length; offset += MAX_CHUNK) {
+    const end = Math.min(offset + MAX_CHUNK, view.length);
+    crypto.getRandomValues(view.subarray(offset, end));
+  }
+  return view;
+}
+
+function createRandomPayload(byteLength) {
+  const buf = new Uint8Array(byteLength);
+  return fillRandomBytes(buf);
+}
+
 function normalizeUrl(url) {
   if (!url) return '';
   if (url.startsWith('/')) return url;
@@ -24,19 +46,6 @@ function normalizeUrl(url) {
 function join(base, path) {
   const b = normalizeUrl(base).replace(/\/+$/, '');
   return `${b}/${(path || '').replace(/^\/+/, '')}`;
-}
-
-async function reachable(url, opts) {
-  const a = new AbortController();
-  const t = setTimeout(() => a.abort(), 4000);
-  try {
-    const r = await fetch(url, { ...(opts || {}), signal: a.signal, cache: 'no-store' });
-    clearTimeout(t);
-    return r.ok;
-  } catch {
-    clearTimeout(t);
-    return false;
-  }
 }
 
 async function getJson(url, opts, ms = 6000) {
@@ -119,6 +128,8 @@ export async function getNetworkInfo() {
   const ua = navigator.userAgent || '';
   const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection || {};
 
+  const dnsTiming = await measureDnsTiming();
+
   return {
     query: geo?.ip || ipinfo?.ip || meta?.clientIp || 'Unavailable',
     hostname: ipinfo?.hostname || '',
@@ -141,9 +152,8 @@ export async function getNetworkInfo() {
       ? (meta.colo.iata || meta.colo.city || '')
       : (meta?.colo || ''),
     httpProtocol: typeof meta?.httpProtocol === 'string' ? meta.httpProtocol : '',
-    dohCloudflare: await reachable('https://cloudflare-dns.com/dns-query?name=example.com&type=A', {
-      headers: { Accept: 'application/dns-json' },
-    }),
+    dohCloudflare: dnsTiming.dohReachable,
+    dnsTiming,
     connType: c.effectiveType || '',
     downlink: c.downlink || 0,
     rtt: c.rtt || 0,
@@ -158,6 +168,225 @@ export async function getNetworkInfo() {
     cookiesEnabled: navigator.cookieEnabled,
     screen: `${window.screen.width} x ${window.screen.height} @${window.devicePixelRatio}x`,
     precise: false,
+  };
+}
+
+/**
+ * Measure DNS resolution timing using DoH RTT plus PerformanceResourceTiming
+ * domainLookupEnd - domainLookupStart (0 when cached or cross-origin without TAO).
+ */
+export async function measureDnsTiming() {
+  const probeUrl = `https://cloudflare-dns.com/dns-query?name=probe-${Math.random().toString(36).slice(2, 8)}.example.com&type=A`;
+  const a = new AbortController();
+  const t = setTimeout(() => a.abort(), 4000);
+  const t0 = performance.now();
+  let dohReachable = false;
+  let dohRttMs = null;
+
+  try {
+    const r = await fetch(probeUrl, {
+      headers: { Accept: 'application/dns-json' },
+      cache: 'no-store',
+      signal: a.signal,
+    });
+    clearTimeout(t);
+    dohRttMs = Math.round((performance.now() - t0) * 10) / 10;
+    dohReachable = r.ok;
+  } catch {
+    clearTimeout(t);
+  }
+
+  let resourceLookupMs = null;
+  let resourceEntriesCount = 0;
+  try {
+    const entries = performance.getEntriesByType('resource') || [];
+    const lookups = entries
+      .map((e) => e.domainLookupEnd - e.domainLookupStart)
+      .filter((v) => Number.isFinite(v) && v > 0);
+    resourceEntriesCount = entries.length;
+    if (lookups.length > 0) {
+      resourceLookupMs =
+        Math.round((lookups.reduce((acc, v) => acc + v, 0) / lookups.length) * 10) / 10;
+    } else if (entries.length > 0) {
+      resourceLookupMs = 0;
+    }
+  } catch {
+    // ignore
+  }
+
+  return {
+    dohReachable,
+    dohRttMs,
+    resourceLookupMs,
+    resourceEntriesCount,
+  };
+}
+
+const VPN_KEYWORDS = [
+  'vpn',
+  'proxy',
+  'mullvad',
+  'nord',
+  'proton',
+  'expressvpn',
+  'surfshark',
+  'cyberghost',
+  'windscribe',
+  'wireguard',
+  'private internet access',
+  'cloudflare warp',
+  'digitalocean',
+  'linode',
+  'vultr',
+  'hetzner',
+  'ovh',
+  'choopa',
+  'contabo',
+  'amazon',
+  'aws',
+  'google cloud',
+  'microsoft azure',
+  'oracle cloud',
+];
+
+/**
+ * Heuristic VPN / proxy indicator comparing browser Intl timezone/locale
+ * against IP-based geo metadata and checking ISP/Org keywords.
+ */
+export function evaluateVpnHeuristic(networkInfo) {
+  const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  const ipTz = networkInfo?.timezone || '';
+  const tzMismatch = Boolean(browserTz && ipTz && browserTz !== ipTz);
+
+  const orgText = `${networkInfo?.isp || ''} ${networkInfo?.org || ''} ${networkInfo?.hostname || ''}`.toLowerCase();
+  const matchedKeywords = VPN_KEYWORDS.filter((kw) => orgText.includes(kw));
+
+  const lang = (navigator.language || '').toLowerCase();
+  const langRegion = lang.includes('-') ? lang.split('-')[1].toUpperCase() : '';
+  const ipCountry = (networkInfo?.countryCode || '').toUpperCase();
+  const localeMismatch = Boolean(
+    langRegion && ipCountry && langRegion !== ipCountry && tzMismatch
+  );
+
+  const signals = [];
+  if (tzMismatch) {
+    signals.push(`Timezone mismatch: browser "${browserTz}" vs IP "${ipTz}"`);
+  }
+  if (matchedKeywords.length > 0) {
+    signals.push(`ISP/org matches VPN or hosting keyword: ${matchedKeywords.slice(0, 3).join(', ')}`);
+  }
+  if (localeMismatch) {
+    signals.push(`Locale region (${langRegion}) differs from IP country (${ipCountry})`);
+  }
+
+  let riskLevel = 'low';
+  if (tzMismatch && matchedKeywords.length > 0) riskLevel = 'elevated';
+  else if (tzMismatch || matchedKeywords.length > 0) riskLevel = 'moderate';
+
+  return {
+    riskLevel,
+    browserTz,
+    ipTz,
+    tzMismatch,
+    matchedKeywords,
+    localeMismatch,
+    signals,
+  };
+}
+
+/**
+ * Optional WebRTC ICE candidate check (2s gather timeout) to detect
+ * relay/TURN usage or mDNS-masked host candidates.
+ */
+export async function checkWebRtcIceCandidates() {
+  if (typeof RTCPeerConnection === 'undefined') {
+    return { supported: false, error: 'WebRTC is not supported in this browser.' };
+  }
+  return new Promise((resolve) => {
+    let settled = false;
+    const candidates = [];
+    let pc;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      try {
+        pc?.close();
+      } catch {
+        // ignore
+      }
+      const mdnsCount = candidates.filter((c) => /\.local\b/i.test(c.candidate)).length;
+      const hostCount = candidates.filter((c) => c.type === 'host').length;
+      const srflxIps = [...new Set(candidates.filter((c) => c.type === 'srflx' && c.address).map((c) => c.address))];
+      const relayCount = candidates.filter((c) => c.type === 'relay').length;
+      resolve({
+        supported: true,
+        totalCandidates: candidates.length,
+        hostCount,
+        mdnsCount,
+        relayCount,
+        srflxIps,
+      });
+    };
+
+    try {
+      pc = new RTCPeerConnection({
+        iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }],
+      });
+      pc.createDataChannel('bench');
+      pc.onicecandidate = (e) => {
+        if (!e.candidate) {
+          finish();
+          return;
+        }
+        const raw = e.candidate.candidate || '';
+        const typeMatch = /\btyp\s+(\w+)/.exec(raw);
+        const addrMatch = /(?:candidate:\S+\s+\d+\s+\S+\s+\d+\s+)(\S+)/.exec(raw);
+        candidates.push({
+          candidate: raw,
+          type: e.candidate.type || (typeMatch ? typeMatch[1] : 'unknown'),
+          address: e.candidate.address || (addrMatch ? addrMatch[1] : ''),
+        });
+      };
+      pc.createOffer()
+        .then((offer) => pc.setLocalDescription(offer))
+        .catch(() => finish());
+      setTimeout(finish, 2200);
+    } catch {
+      finish();
+    }
+  });
+}
+
+/**
+ * Ping all configured servers once and pick the lowest-RTT reachable endpoint.
+ */
+export async function findNearestServer(servers = SERVERS) {
+  const results = await Promise.all(
+    servers.map(async (s) => {
+      const url = pingUrl(s);
+      const sep = url.includes('?') ? '&' : '?';
+      const a = new AbortController();
+      const t = setTimeout(() => a.abort(), 3500);
+      const t0 = performance.now();
+      try {
+        const r = await fetch(`${url}${sep}r=${Math.random()}`, {
+          cache: 'no-store',
+          signal: a.signal,
+        });
+        clearTimeout(t);
+        if (!r.ok) return { key: s.key, name: s.name, rttMs: null };
+        return { key: s.key, name: s.name, rttMs: performance.now() - t0 };
+      } catch {
+        clearTimeout(t);
+        return { key: s.key, name: s.name, rttMs: null };
+      }
+    })
+  );
+
+  const reachableList = results.filter((r) => r.rttMs !== null).sort((a, b) => a.rttMs - b.rttMs);
+  return {
+    best: reachableList[0] || null,
+    results,
   };
 }
 
@@ -344,37 +573,26 @@ export async function measureDownload(serverId, durationMs, onLiveMbps) {
     }
   };
 
-  const dohPing = () =>
-    timedPing(`https://cloudflare-dns.com/dns-query?name=r${Math.random()}.test&type=A`, {
-      headers: { Accept: 'application/dns-json' },
-    });
   const pUrl = pingUrl(s);
   const pSep = pUrl.includes('?') ? '&' : '?';
   const srvPing = () => timedPing(`${pUrl}${pSep}r=${Math.random()}`);
 
-  const idleDohArr = [];
+  // Measure idle and loaded ping against the SAME target endpoint so bufferbloat
+  // is never skewed by mixing BenchRig API RTT with Cloudflare DoH RTT.
   const idleSrvArr = [];
-  for (let i = 0; i < 4; i++) {
-    const d = await dohPing();
-    if (d >= 0) idleDohArr.push(d);
+  for (let i = 0; i < 5; i++) {
     const v = await srvPing();
     if (v >= 0) idleSrvArr.push(v);
   }
-  const idleDoh = median(idleDohArr);
   const idleSrv = median(idleSrvArr);
 
-  const loadedDoh = [];
   const loadedSrv = [];
   let pinging = true;
   const pingLoop = (async () => {
     await new Promise((r) => setTimeout(r, warmupMs));
     while (performance.now() < deadline && pinging) {
-      const d = await dohPing();
-      if (d >= 0) loadedDoh.push(d);
-      else {
-        const v = await srvPing();
-        if (v >= 0) loadedSrv.push(v);
-      }
+      const v = await srvPing();
+      if (v >= 0) loadedSrv.push(v);
       await new Promise((r) => setTimeout(r, 300));
     }
   })();
@@ -408,10 +626,9 @@ export async function measureDownload(serverId, durationMs, onLiveMbps) {
   const measBytes = warmupEnd ? measEndBytes - warmupBytes : measEndBytes;
   const measSec = warmupEnd ? (measEnd - warmupEnd) / 1000 : (measEnd - start) / 1000;
   const mbps = measSec > 0 ? (measBytes * 8) / (measSec * 1e6) : 0;
-  let bloatMs = 0;
-  if (loadedDoh.length && idleDoh > 0) bloatMs = Math.max(0, median(loadedDoh) - idleDoh);
-  else if (loadedSrv.length && idleSrv > 0) bloatMs = Math.max(0, median(loadedSrv) - idleSrv);
-  return { mbps, bloatMs };
+  const loadedPingMs = loadedSrv.length ? median(loadedSrv) : 0;
+  const bloatMs = loadedPingMs > 0 && idleSrv > 0 ? Math.max(0, loadedPingMs - idleSrv) : 0;
+  return { mbps, bloatMs, idlePingMs: idleSrv, loadedPingMs };
 }
 
 export async function measureUpload(serverId, durationMs, onLiveMbps) {
@@ -421,25 +638,86 @@ export async function measureUpload(serverId, durationMs, onLiveMbps) {
   const deadline = start + durationMs;
   const controller = new AbortController();
   const streamCount = 4;
-  const payload = new Uint8Array(64_000);
+  // Incompressible random payloads ramped 256 KB -> 1 MB -> 4 MB
+  const payload256k = createRandomPayload(256 * 1024);
+  const payload1m = createRandomPayload(1024 * 1024);
+  const payload4m = createRandomPayload(4 * 1024 * 1024);
   const url = upUrl(s);
   let totalBytes = 0;
   let warmupBytes = 0;
   let warmupEnd = 0;
 
+  const pickPayload = (elapsedMs) => {
+    if (elapsedMs < 1500) return payload256k;
+    if (elapsedMs < 3500) return payload1m;
+    return payload4m;
+  };
+
+  const postWithProgress = (payload) =>
+    new Promise((resolve) => {
+      if (controller.signal.aborted || performance.now() >= deadline) {
+        resolve(false);
+        return;
+      }
+      const xhr = new XMLHttpRequest();
+      let lastLoaded = 0;
+      let settled = false;
+
+      const onAbort = () => {
+        try {
+          xhr.abort();
+        } catch {
+          // ignore
+        }
+      };
+
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        controller.signal.removeEventListener('abort', onAbort);
+        resolve(ok);
+      };
+
+      xhr.open('POST', url, true);
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+
+      xhr.upload.onprogress = (e) => {
+        const loaded = Math.min(payload.length, e.loaded || 0);
+        if (loaded > lastLoaded) {
+          totalBytes += loaded - lastLoaded;
+          lastLoaded = loaded;
+        }
+        if (performance.now() >= deadline) {
+          onAbort();
+        }
+      };
+
+      xhr.onload = () => {
+        if (payload.length > lastLoaded) {
+          totalBytes += payload.length - lastLoaded;
+          lastLoaded = payload.length;
+        }
+        finish(xhr.status >= 200 && xhr.status < 300);
+      };
+
+      xhr.onerror = () => finish(false);
+      xhr.onabort = () => finish(false);
+      xhr.ontimeout = () => finish(false);
+
+      controller.signal.addEventListener('abort', onAbort, { once: true });
+
+      try {
+        xhr.send(payload);
+      } catch {
+        finish(false);
+      }
+    });
+
   const worker = async () => {
     while (performance.now() < deadline && !controller.signal.aborted) {
-      try {
-        await fetch(url, {
-          method: 'POST',
-          body: payload,
-          cache: 'no-store',
-          signal: controller.signal,
-        });
-        totalBytes += payload.length;
-      } catch {
-        break;
-      }
+      const payload = pickPayload(performance.now() - start);
+      const ok = await postWithProgress(payload);
+      if (!ok) break;
     }
   };
 

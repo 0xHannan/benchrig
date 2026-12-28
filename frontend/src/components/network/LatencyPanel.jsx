@@ -1,4 +1,5 @@
 import { useDiagnostics } from '../../context/DiagnosticContext';
+import CapabilityBadge from '../shared/CapabilityBadge';
 import './LatencyPanel.css';
 
 function fmt(v) {
@@ -70,10 +71,15 @@ export default function LatencyPanel() {
         </div>
       </div>
 
-      <div className="lat-foot">
+      <div className="lat-foot" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
         <span className="muted">
-          Packet loss: <b className="mono">{loss}%</b>
+          HTTP Probe Failure Rate: <b className="mono">{loss}%</b>
         </span>
+        <CapabilityBadge
+          kind="heuristic"
+          label="Heuristic"
+          title="Measures failed HTTP requests only; TCP/HTTP cannot see raw UDP or ICMP packet loss."
+        />
       </div>
 
       {history.length > 0 && (

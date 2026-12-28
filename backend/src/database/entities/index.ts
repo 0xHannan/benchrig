@@ -5,5 +5,4 @@ export * from './post-rating.entity';
 export * from './support-ticket.entity';
 export * from './ticket-response.entity';
 export * from './solution-article.entity';
-export * from './diagnostic-report.entity';
 export * from './audit-log.entity';

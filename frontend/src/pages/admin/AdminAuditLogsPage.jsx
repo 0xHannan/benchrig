@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -46,19 +45,6 @@ export default function AdminAuditLogsPage() {
     }
   }, [isInitialized, isAdmin, loadLogs]);
 
-  if (!isInitialized) return <LoadingSpinner text="Checking permissions…" />;
-  if (!isAdmin) {
-    return (
-      <div className="card">
-        <h2>Admin access required</h2>
-        <p className="muted">You need administrator permissions to view the audit trail.</p>
-        <Link className="btn btn-primary" to="/">
-          Back to Dashboard
-        </Link>
-      </div>
-    );
-  }
-
   return (
     <>
       <div className="page-intro">
@@ -88,12 +74,10 @@ export default function AdminAuditLogsPage() {
           }}
         >
           <option value="">All entities</option>
-          <option value="User">User</option>
-          <option value="ForumPost">ForumPost</option>
-          <option value="ForumComment">ForumComment</option>
-          <option value="SupportTicket">SupportTicket</option>
-          <option value="SolutionArticle">SolutionArticle</option>
-          <option value="DiagnosticReport">DiagnosticReport</option>
+          <option value="user">User</option>
+          <option value="forum_post">Forum Post</option>
+          <option value="support_ticket">Support Ticket</option>
+          <option value="solution_article">Solution Article</option>
         </select>
         <button type="button" className="btn btn-ghost" onClick={loadLogs}>
           Refresh

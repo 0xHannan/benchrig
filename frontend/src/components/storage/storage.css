@@ -1,0 +1,78 @@
+.st-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.st-stat {
+  padding: 0.85rem 1rem;
+  border-radius: var(--r-sm);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.st-stat-label {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-2);
+}
+.st-stat-val {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--ink);
+  font-family: var(--mono);
+}
+.st-stat-sub {
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+.st-progress {
+  margin-top: 0.9rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.st-progress-track {
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--track);
+  overflow: hidden;
+}
+.st-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--r-pill);
+  transition: width 180ms ease;
+}
+.st-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+.st-note {
+  margin-top: 0.9rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--r-sm);
+  background: var(--surface-1);
+  border-left: 3px solid var(--accent-strong);
+  font-size: 0.82rem;
+  color: var(--text-1);
+  line-height: 1.5;
+}
+.quota-bar-track {
+  height: 12px;
+  border-radius: var(--r-pill);
+  background: var(--track);
+  overflow: hidden;
+  margin: 0.75rem 0;
+}
+.quota-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--r-pill);
+  transition: width 260ms ease;
+}

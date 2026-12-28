@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import CapabilityBadge from '../shared/CapabilityBadge';
 import './SpecialKeyPanel.css';
 
 const GROUPS = [
@@ -75,7 +76,27 @@ const GROUPS = [
       { code: 'NumpadEnter', label: 'Enter' },
     ],
   },
+  {
+    title: 'Media keys',
+    keys: [
+      { code: 'MediaPlayPause', label: 'Play / Pause' },
+      { code: 'AudioVolumeUp', label: 'Vol +' },
+      { code: 'AudioVolumeDown', label: 'Vol -' },
+      { code: 'AudioVolumeMute', label: 'Mute' },
+      { code: 'MediaTrackNext', label: 'Next Track' },
+      { code: 'MediaTrackPrevious', label: 'Prev Track' },
+    ],
+  },
 ];
+
+const MEDIA_KEY_CODES = new Set([
+  'MediaPlayPause',
+  'AudioVolumeUp',
+  'AudioVolumeDown',
+  'AudioVolumeMute',
+  'MediaTrackNext',
+  'MediaTrackPrevious',
+]);
 
 export default function SpecialKeyPanel() {
   const [focused, setFocused] = useState(false);
@@ -91,20 +112,28 @@ export default function SpecialKeyPanel() {
     }
   }, []);
 
+  const resolveCode = (e) => {
+    if (e.code && MEDIA_KEY_CODES.has(e.code)) return e.code;
+    if (e.key && MEDIA_KEY_CODES.has(e.key)) return e.key;
+    return e.code || e.key || '';
+  };
+
   const onDown = (e) => {
+    const id = resolveCode(e);
+    if (!id) return;
     e.preventDefault();
-    if (!e.code) return;
-    setLastCode(e.code);
+    setLastCode(id);
     setSeen((prev) => {
-      if (prev.has(e.code)) return prev;
+      if (prev.has(id)) return prev;
       const next = new Set(prev);
-      next.add(e.code);
+      next.add(id);
       return next;
     });
   };
 
   const onUp = (e) => {
-    if (lastCode === e.code) setLastCode('');
+    const id = resolveCode(e);
+    if (lastCode === id) setLastCode('');
   };
 
   const reset = () => {
@@ -162,9 +191,18 @@ export default function SpecialKeyPanel() {
           </div>
         ))}
       </div>
-      <p className="muted" style={{ marginTop: '.8rem' }}>
-        Each key turns green once detected. Dedicated media keys (volume/play) are often handled by the OS and never reach the browser, so they may not register here.
-      </p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem', marginTop: '.85rem' }}>
+        <CapabilityBadge
+          kind="heuristic"
+          label="OS-Intercepted Keys"
+          title="Some key combinations are reserved by hardware firmware or the operating system."
+        />
+        <span className="muted" style={{ fontSize: '0.84rem' }}>
+          Each key turns green once detected. Keys such as <b>Fn</b> (firmware-only),{' '}
+          <b>PrintScreen</b>, <b>Alt+Tab</b>, and <b>Ctrl+Alt+Del</b> — along with some dedicated
+          media keys — are intercepted by the OS or hardware and may never reach the browser.
+        </span>
+      </div>
     </div>
   );
 }

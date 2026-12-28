@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import { useDiagnostics } from '../../context/DiagnosticContext';
 import { CPU_PRESETS, REFERENCE_CPUS } from '../../engines/computePresets';
-import { cpuSingleScore, cpuMultiScore, cpuEstGeekbench } from '../../engines/miscEngines';
+import {
+  cpuSingleScore,
+  cpuMultiScore,
+  computeStats,
+} from '../../engines/miscEngines';
 import { runCpuBenchmark } from '../../hardware/compute';
 import MetricCard from '../shared/MetricCard';
 import ProgressRing from '../shared/ProgressRing';
+import VarianceBadge from './VarianceBadge';
 
 export default function CpuBenchPanel() {
   const { compute, setComputeState } = useDiagnostics();
@@ -28,9 +33,9 @@ export default function CpuBenchPanel() {
       });
       const singleScore = cpuSingleScore(raw.singleUps);
       const multiScore = cpuMultiScore(raw.multiUps);
-      const estGeekbenchSingle = cpuEstGeekbench(singleScore);
-      const estGeekbenchMulti = cpuEstGeekbench(multiScore);
       const multiThreadRatio = singleScore > 0 ? multiScore / singleScore : 1;
+      const singleStats = computeStats((raw.singleSamples || []).map(cpuSingleScore));
+      const multiStats = computeStats((raw.multiSamples || []).map(cpuMultiScore));
 
       setComputeState({
         isRunning: false,
@@ -40,10 +45,10 @@ export default function CpuBenchPanel() {
           score: multiScore,
           singleScore,
           multiScore,
-          estGeekbenchSingle,
-          estGeekbenchMulti,
           threadsUsed: raw.threads,
           multiThreadRatio,
+          singleStats,
+          multiStats,
         },
       });
     } catch {
@@ -113,19 +118,22 @@ export default function CpuBenchPanel() {
             <MetricCard
               label="Single-core"
               value={c.singleScore.toFixed(0)}
-              sub={`≈ GB6 ${c.estGeekbenchSingle.toFixed(0)}`}
+              sub="BenchRig Index"
             />
             <MetricCard
               label="Multi-core"
               value={c.multiScore.toFixed(0)}
-              sub={`≈ GB6 ${c.estGeekbenchMulti.toFixed(0)}`}
+              sub="BenchRig Index"
             />
             <MetricCard label="Threads" value={String(c.threadsUsed)} />
             <MetricCard label="MT scaling" value={c.multiThreadRatio.toFixed(1)} unit="×" />
           </div>
 
+          <VarianceBadge stats={c.multiStats} label="Multi-core confidence" />
+          <VarianceBadge stats={c.singleStats} label="Single-core confidence" />
+
           <h4 className="cmp-title">
-            Multi-core vs reference CPUs <span className="muted">(approx., Geekbench-scaled)</span>
+            Multi-core vs reference CPUs <span className="muted">(BenchRig Index, relative approx.)</span>
           </h4>
           <div className="cmp">
             {compareRows(c.multiScore).map((row) => (

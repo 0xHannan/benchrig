@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useDiagnostics } from '../../context/DiagnosticContext';
+import { detectChatter } from '../../engines/keyboardEngines';
 import MetricCard from '../shared/MetricCard';
 
 export default function KeyDoubleClickPanel() {
@@ -13,7 +14,9 @@ export default function KeyDoubleClickPanel() {
   const [lastKey, setLastKey] = useState('');
   const [chatterMap, setChatterMap] = useState({});
 
-  const lastDownRef = useRef(new Map());
+  const eventsRef = useRef([]);
+  const lastUpRef = useRef(new Map());
+  const prevBounceCountRef = useRef(new Map());
   const elRef = useRef(null);
 
   useEffect(() => {
@@ -33,23 +36,44 @@ export default function KeyDoubleClickPanel() {
     setTotal((t) => t + 1);
     setLastChatter(false);
     const now = performance.now();
-    if (lastDownRef.current.has(e.code)) {
-      const interval = now - lastDownRef.current.get(e.code);
+
+    if (lastUpRef.current.has(e.code)) {
+      const interval = now - lastUpRef.current.get(e.code);
       setLastInterval(interval);
-      if (interval < thresholdMs) {
-        setLastChatter(true);
-        setLastKey(e.code);
-        setChatterEvents((c) => c + 1);
-        setChatterMap((prev) => {
-          const next = { ...prev, [e.code]: (prev[e.code] || 0) + 1 };
-          setKeyboardState({
-            chatter: Object.entries(next).map(([code, bounceCount]) => ({ code, bounceCount })),
-          });
-          return next;
-        });
-      }
     }
-    lastDownRef.current.set(e.code, now);
+
+    eventsRef.current.push({ code: e.code, isDown: true, timeStampMs: now });
+    const detected = detectChatter(eventsRef.current, thresholdMs);
+    const nextMap = {};
+    let totalBounces = 0;
+    let keyBounced = false;
+
+    for (const item of detected) {
+      nextMap[item.code] = item.bounceCount;
+      totalBounces += item.bounceCount;
+      const prev = prevBounceCountRef.current.get(item.code) || 0;
+      if (item.code === e.code && item.bounceCount > prev) {
+        keyBounced = true;
+      }
+      prevBounceCountRef.current.set(item.code, item.bounceCount);
+    }
+
+    if (keyBounced) {
+      setLastChatter(true);
+      setLastKey(e.code);
+    }
+    setChatterEvents(totalBounces);
+    setChatterMap(nextMap);
+    if (detected.length > 0) {
+      setKeyboardState({ chatter: detected });
+    }
+  };
+
+  const onUp = (e) => {
+    if (!e.code) return;
+    const now = performance.now();
+    lastUpRef.current.set(e.code, now);
+    eventsRef.current.push({ code: e.code, isDown: false, timeStampMs: now });
   };
 
   const reset = () => {
@@ -58,7 +82,9 @@ export default function KeyDoubleClickPanel() {
     setLastInterval(0);
     setLastChatter(false);
     setLastKey('');
-    lastDownRef.current.clear();
+    eventsRef.current = [];
+    lastUpRef.current.clear();
+    prevBounceCountRef.current.clear();
     setChatterMap({});
   };
 
@@ -104,6 +130,7 @@ export default function KeyDoubleClickPanel() {
         tabIndex={0}
         style={{ minHeight: '200px' }}
         onKeyDown={onDown}
+        onKeyUp={onUp}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onClick={() => elRef.current?.focus()}
@@ -112,7 +139,7 @@ export default function KeyDoubleClickPanel() {
           <div className={`pad-big ${lastChatter ? 'bad' : ''}`}>
             {lastInterval > 0 ? `${lastInterval.toFixed(0)} ms` : '—'}
           </div>
-          <div className="pad-sub">interval between presses of the same key</div>
+          <div className="pad-sub">keyup-to-keydown interval for the same key</div>
           {lastChatter && (
             <div className="badge badge-bad" style={{ marginTop: '.6rem' }}>
               Chatter on {lastKey}!
@@ -121,7 +148,7 @@ export default function KeyDoubleClickPanel() {
         </div>
       </div>
       <p className="muted" style={{ marginTop: '.8rem' }}>
-        Tap each key deliberately, once. A key that fires twice within {thresholdMs} ms (excluding OS key-repeat) is chattering — a failing switch.
+        Tap each key deliberately, once. A key that re-triggers within {thresholdMs} ms after release (keyup → keydown, excluding OS key-repeat) is chattering — a failing switch.
       </p>
 
       {sortedChatter.length > 0 && (

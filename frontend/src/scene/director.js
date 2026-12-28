@@ -75,7 +75,7 @@ const PAGE_SHOTS = [
   [/^\/monitor/, 'focus', 'monitor'],
   [/^\/compute/, 'focus', 'compute'],
   [/^\/forum\/./, 'hidden', null],
-  [/^\/(report|admin|account)/, 'desk', null],
+  [/^\/(admin|account)/, 'desk', null],
   [/^\/(login|register)/, 'auth', null],
   [/^\/support/, 'focus', 'audio'],
   [/^\/solutions/, 'focus', 'keyboard'],

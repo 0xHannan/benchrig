@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { RequestUser } from '../common/decorators/current-user.decorator';
 import {
@@ -26,6 +26,7 @@ export class TicketsService {
     @InjectRepository(TicketResponse)
     private readonly responseRepo: Repository<TicketResponse>,
     private readonly auditService: AuditService,
+    private readonly dataSource: DataSource,
   ) {}
 
   async findAll(
@@ -49,6 +50,12 @@ export class TicketsService {
         '(ticket.subject ILIKE :search OR ticket.body ILIKE :search)',
         { search: `%${query.search.trim()}%` },
       );
+    }
+
+    if (query.page !== undefined || query.limit !== undefined) {
+      const page = Math.max(1, query.page ?? 1);
+      const limit = Math.min(100, Math.max(1, query.limit ?? 25));
+      qb.skip((page - 1) * limit).take(limit);
     }
 
     return qb.getMany();
@@ -80,6 +87,7 @@ export class TicketsService {
   ): Promise<SupportTicket> {
     const ticket = this.ticketRepo.create({
       subject: dto.subject.trim(),
+      category: dto.category?.trim() ?? null,
       body: dto.body,
       authorId: actor.id,
       authorName: actor.displayName,
@@ -95,7 +103,11 @@ export class TicketsService {
       action: 'TICKET_CREATED',
       entityType: 'support_ticket',
       entityId: saved.id,
-      metadata: { subject: saved.subject, status: saved.status },
+      metadata: {
+        subject: saved.subject,
+        category: saved.category,
+        status: saved.status,
+      },
       ipAddress: ipAddress ?? null,
     });
 
@@ -137,25 +149,31 @@ export class TicketsService {
     actor: RequestUser,
     ipAddress?: string,
   ): Promise<TicketResponse> {
-    const ticket = await this.ticketRepo.findOne({ where: { id: ticketId } });
-    if (!ticket) {
-      throw new NotFoundException('Support ticket not found');
-    }
-
-    this.assertOwnerOrAdmin(ticket.authorId, actor);
-
     const isStaff = actor.role === UserRole.Admin;
 
-    const response = this.responseRepo.create({
-      ticketId,
-      authorId: actor.id,
-      authorName: actor.displayName,
-      body: dto.body,
-      isStaff,
-    });
+    const saved = await this.dataSource.transaction(async (manager) => {
+      const ticketRepo = manager.getRepository(SupportTicket);
+      const responseRepo = manager.getRepository(TicketResponse);
 
-    const saved = await this.responseRepo.save(response);
-    await this.ticketRepo.update(ticketId, { updatedAt: new Date() });
+      const ticket = await ticketRepo.findOne({ where: { id: ticketId } });
+      if (!ticket) {
+        throw new NotFoundException('Support ticket not found');
+      }
+
+      this.assertOwnerOrAdmin(ticket.authorId, actor);
+
+      const response = responseRepo.create({
+        ticketId,
+        authorId: actor.id,
+        authorName: actor.displayName,
+        body: dto.body,
+        isStaff,
+      });
+
+      const created = await responseRepo.save(response);
+      await ticketRepo.update(ticketId, { updatedAt: new Date() });
+      return created;
+    });
 
     await this.auditService.record({
       actorId: actor.id,

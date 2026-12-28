@@ -44,10 +44,81 @@ export default function MonitorStage({ mode, title, onExit }) {
   const [colorIndex, setColorIndex] = useState(0);
   const [gradIndex, setGradIndex] = useState(0);
   const [grid, setGrid] = useState(true);
-  const [durationSec, setDurationSec] = useState(2.4);
+  const [pxPerFrame, setPxPerFrame] = useState(12);
+  const [dpr, setDpr] = useState(() =>
+    typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
+  );
 
   const stageRef = useRef(null);
   const closingRef = useRef(false);
+  const motionRowRefs = useRef([]);
+  const refreshBarRef = useRef(null);
+  const refreshContainerRef = useRef(null);
+  const speedRef = useRef(pxPerFrame);
+
+  useEffect(() => {
+    speedRef.current = pxPerFrame;
+  }, [pxPerFrame]);
+
+  useEffect(() => {
+    const updateDpr = () => setDpr(window.devicePixelRatio || 1);
+    window.addEventListener('resize', updateDpr);
+    return () => window.removeEventListener('resize', updateDpr);
+  }, []);
+
+  const isMotionMode =
+    mode === 'Ghosting' || mode === 'ResponseTime' || mode === 'RefreshBars';
+
+  useEffect(() => {
+    if (!isMotionMode) return undefined;
+    let rafId = 0;
+    let pos = 0;
+    let dir = 1;
+
+    const tick = () => {
+      const speed = speedRef.current;
+      if (mode === 'RefreshBars') {
+        const container = refreshContainerRef.current;
+        const bar = refreshBarRef.current;
+        if (container && bar) {
+          const maxX = Math.max(0, container.clientWidth - bar.offsetWidth);
+          pos += dir * speed;
+          if (pos >= maxX) {
+            pos = maxX;
+            dir = -1;
+          } else if (pos <= 0) {
+            pos = 0;
+            dir = 1;
+          }
+          bar.style.transform = `translate3d(${pos}px, 0, 0)`;
+        }
+      } else {
+        const boxes = motionRowRefs.current.filter(Boolean);
+        if (boxes.length > 0) {
+          const parent = boxes[0].parentElement;
+          const maxX = parent ? Math.max(0, parent.clientWidth - boxes[0].offsetWidth) : 0;
+          pos += dir * speed;
+          if (pos >= maxX) {
+            pos = maxX;
+            dir = -1;
+          } else if (pos <= 0) {
+            pos = 0;
+            dir = 1;
+          }
+          const tf = `translate3d(${pos}px, 0, 0)`;
+          for (const el of boxes) {
+            el.style.transform = tf;
+          }
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [isMotionMode, mode]);
+
+  const physPx = 1 / dpr;
 
   const exit = useCallback(async () => {
     if (closingRef.current) return;
@@ -148,7 +219,10 @@ export default function MonitorStage({ mode, title, onExit }) {
 
         {mode === 'Sharpness' && (
           <div className="mon-sharp">
-            <div className="mon-checker" />
+            <div
+              className="mon-checker"
+              style={{ backgroundSize: `${physPx * 2}px ${physPx * 2}px` }}
+            />
             <div className="mon-sharp-text">
               <p style={{ fontSize: '28px' }}>Sharpness 28px — the quick brown fox</p>
               <p style={{ fontSize: '16px' }}>
@@ -176,7 +250,12 @@ export default function MonitorStage({ mode, title, onExit }) {
             <div className="gamma-cols">
               {GAMMA_VALUES.map((g) => (
                 <div key={g} className="gamma-col">
-                  <div className="gamma-lines">
+                  <div
+                    className="gamma-lines"
+                    style={{
+                      background: `repeating-linear-gradient(0deg, #000 0 ${physPx}px, #fff ${physPx}px ${physPx * 2}px)`,
+                    }}
+                  >
                     <div className="gamma-solid" style={{ background: gammaGray(g) }} />
                   </div>
                   <span className="gamma-num">{g.toFixed(1)}</span>
@@ -191,11 +270,13 @@ export default function MonitorStage({ mode, title, onExit }) {
 
         {(mode === 'Ghosting' || mode === 'ResponseTime') && (
           <div className="mon-motion">
-            {MOTION_ROWS.map((bg) => (
+            {MOTION_ROWS.map((bg, idx) => (
               <div key={bg} className="motion-row" style={{ background: bg }}>
                 <div
+                  ref={(el) => {
+                    motionRowRefs.current[idx] = el;
+                  }}
                   className={`motion-box ${mode === 'ResponseTime' ? 'sharp' : ''}`}
-                  style={{ animationDuration: `${durationSec}s` }}
                 />
               </div>
             ))}
@@ -203,8 +284,8 @@ export default function MonitorStage({ mode, title, onExit }) {
         )}
 
         {mode === 'RefreshBars' && (
-          <div className="mon-refresh">
-            <div className="refresh-bar" style={{ animationDuration: `${durationSec}s` }} />
+          <div className="mon-refresh" ref={refreshContainerRef}>
+            <div className="refresh-bar" ref={refreshBarRef} />
           </div>
         )}
       </div>
@@ -240,15 +321,15 @@ export default function MonitorStage({ mode, title, onExit }) {
         )}
         {(mode === 'Ghosting' || mode === 'ResponseTime' || mode === 'RefreshBars') && (
           <>
-            <span className="mon-cur">Speed</span>
+            <span className="mon-cur">{pxPerFrame} px/frame</span>
             <input
               type="range"
-              aria-label="Animation speed"
-              min="0.6"
-              max="6"
-              step="0.2"
-              value={7 - durationSec}
-              onChange={(e) => setDurationSec(Math.max(0.6, Math.min(6, 7 - Number(e.target.value))))}
+              aria-label="Animation speed in pixels per frame"
+              min="2"
+              max="40"
+              step="1"
+              value={pxPerFrame}
+              onChange={(e) => setPxPerFrame(Math.max(2, Math.min(40, Number(e.target.value))))}
               className="mon-range"
             />
           </>

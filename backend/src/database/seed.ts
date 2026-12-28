@@ -5,7 +5,6 @@ import { ALL_ENTITIES } from './database.module';
 import {
   ArticleCategory,
   AuditLog,
-  DiagnosticReport,
   ForumComment,
   ForumPost,
   PostRating,
@@ -30,7 +29,6 @@ export async function seedDatabase(
   const ticketRepo = dataSource.getRepository(SupportTicket);
   const responseRepo = dataSource.getRepository(TicketResponse);
   const articleRepo = dataSource.getRepository(SolutionArticle);
-  const reportRepo = dataSource.getRepository(DiagnosticReport);
   const auditRepo = dataSource.getRepository(AuditLog);
 
   let admin = await userRepo.findOne({
@@ -199,34 +197,6 @@ export async function seedDatabase(
     ]);
 
     logger.log('Seeded sample solution articles');
-  }
-
-  if ((await reportRepo.count()) === 0) {
-    await reportRepo.save(
-      reportRepo.create({
-        ownerId: demoUser.id,
-        summary: 'Baseline workstation diagnostic snapshot',
-        speed: { downloadMbps: 482.4, uploadMbps: 118.2, pingMs: 11.4, jitterMs: 1.8 },
-        click: { cps: 8.6, doubleClickFaults: 0 },
-        mousePolling: { avgHz: 1000, peakHz: 1004 },
-        typing: { wpm: 92, accuracy: 98.4 },
-        refreshRate: { hz: 144 },
-        sections: [
-          {
-            kind: 'network',
-            title: 'Network',
-            metrics: { Download: '482.4 Mbps', Upload: '118.2 Mbps', Ping: '11.4 ms' },
-          },
-          {
-            kind: 'mouse',
-            title: 'Mouse',
-            metrics: { Polling: '1000 Hz', CPS: '8.6' },
-          },
-        ],
-      }),
-    );
-
-    logger.log('Seeded sample diagnostic report');
   }
 
   if ((await auditRepo.count()) === 0) {

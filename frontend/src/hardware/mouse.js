@@ -42,13 +42,14 @@ export function startPollingRateCapture(el, onSample) {
 
 export function initDpiLock(el, { onMove, onLockChange }) {
   if (!el) return () => {};
-  let total = 0;
+  let netX = 0;
+  let netY = 0;
   let active = false;
   let raf = 0;
 
   const tick = () => {
     if (active) {
-      onMove?.(total);
+      onMove?.(Math.hypot(netX, netY));
       raf = requestAnimationFrame(tick);
     }
   };
@@ -68,21 +69,23 @@ export function initDpiLock(el, { onMove, onLockChange }) {
 
   const handleMove = (e) => {
     if (document.pointerLockElement === el) {
-      total += Math.abs(e.movementX);
+      netX += e.movementX;
+      netY += e.movementY;
     }
   };
 
   const handleChange = () => {
     const locked = document.pointerLockElement === el;
     if (locked) {
-      total = 0;
+      netX = 0;
+      netY = 0;
       active = true;
       raf = requestAnimationFrame(tick);
     } else {
       active = false;
       if (raf) cancelAnimationFrame(raf);
     }
-    onLockChange?.(locked, total);
+    onLockChange?.(locked, Math.hypot(netX, netY));
   };
 
   document.addEventListener('pointerdown', onDown);

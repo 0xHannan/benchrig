@@ -16,6 +16,7 @@ export enum TicketStatus {
   Open = 'open',
   InProgress = 'in_progress',
   Resolved = 'resolved',
+  Closed = 'closed',
 }
 
 @Entity('support_tickets')
@@ -25,6 +26,9 @@ export class SupportTicket {
 
   @Column({ type: 'varchar', length: 200 })
   subject: string;
+
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  category: string | null;
 
   @Column({ type: 'text' })
   body: string;

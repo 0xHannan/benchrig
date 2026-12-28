@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { RequestUser } from '../common/decorators/current-user.decorator';
 import { ForumComment } from '../database/entities/forum-comment.entity';
@@ -30,6 +30,7 @@ export class ForumService {
     @InjectRepository(PostRating)
     private readonly ratingRepo: Repository<PostRating>,
     private readonly auditService: AuditService,
+    private readonly dataSource: DataSource,
   ) {}
 
   async findAll(query: QueryPostsDto): Promise<ForumPost[]> {
@@ -68,6 +69,12 @@ export class ForumService {
       default:
         qb.orderBy('post.createdAt', 'DESC');
         break;
+    }
+
+    if (query.page !== undefined || query.limit !== undefined) {
+      const page = Math.max(1, query.page ?? 1);
+      const limit = Math.min(100, Math.max(1, query.limit ?? 25));
+      qb.skip((page - 1) * limit).take(limit);
     }
 
     return qb.getMany();
@@ -201,39 +208,45 @@ export class ForumService {
     actor: RequestUser,
     ipAddress?: string,
   ): Promise<ForumComment> {
-    const post = await this.postRepo.findOne({ where: { id: postId } });
-    if (!post) {
-      throw new NotFoundException('Forum post not found');
-    }
+    const saved = await this.dataSource.transaction(async (manager) => {
+      const postRepo = manager.getRepository(ForumPost);
+      const commentRepo = manager.getRepository(ForumComment);
 
-    let depth = 0;
-    if (dto.parentCommentId) {
-      const parent = await this.commentRepo.findOne({
-        where: { id: dto.parentCommentId, postId },
+      const post = await postRepo.findOne({ where: { id: postId } });
+      if (!post) {
+        throw new NotFoundException('Forum post not found');
+      }
+
+      let depth = 0;
+      if (dto.parentCommentId) {
+        const parent = await commentRepo.findOne({
+          where: { id: dto.parentCommentId, postId },
+        });
+        if (!parent) {
+          throw new NotFoundException('Parent comment not found');
+        }
+        depth = parent.depth + 1;
+        if (depth > MAX_COMMENT_DEPTH) {
+          throw new BadRequestException(
+            `Maximum comment nesting depth (${MAX_COMMENT_DEPTH}) exceeded`,
+          );
+        }
+      }
+
+      const comment = commentRepo.create({
+        postId,
+        authorId: actor.id,
+        authorName: actor.displayName,
+        parentCommentId: dto.parentCommentId ?? null,
+        depth,
+        body: dto.body,
       });
-      if (!parent) {
-        throw new NotFoundException('Parent comment not found');
-      }
-      depth = parent.depth + 1;
-      if (depth > MAX_COMMENT_DEPTH) {
-        throw new BadRequestException(
-          `Maximum comment nesting depth (${MAX_COMMENT_DEPTH}) exceeded`,
-        );
-      }
-    }
 
-    const comment = this.commentRepo.create({
-      postId,
-      authorId: actor.id,
-      authorName: actor.displayName,
-      parentCommentId: dto.parentCommentId ?? null,
-      depth,
-      body: dto.body,
+      const created = await commentRepo.save(comment);
+      post.commentCount = await commentRepo.count({ where: { postId } });
+      await postRepo.save(post);
+      return created;
     });
-
-    const saved = await this.commentRepo.save(comment);
-    post.commentCount = await this.commentRepo.count({ where: { postId } });
-    await this.postRepo.save(post);
 
     await this.auditService.record({
       actorId: actor.id,
@@ -242,7 +255,11 @@ export class ForumService {
       action: 'FORUM_COMMENT_CREATED',
       entityType: 'forum_comment',
       entityId: saved.id,
-      metadata: { postId, parentCommentId: saved.parentCommentId, depth },
+      metadata: {
+        postId,
+        parentCommentId: saved.parentCommentId,
+        depth: saved.depth,
+      },
       ipAddress: ipAddress ?? null,
     });
 
@@ -255,22 +272,27 @@ export class ForumService {
     actor: RequestUser,
     ipAddress?: string,
   ): Promise<{ deleted: true; id: string }> {
-    const comment = await this.commentRepo.findOne({
-      where: { id: commentId, postId },
+    await this.dataSource.transaction(async (manager) => {
+      const postRepo = manager.getRepository(ForumPost);
+      const commentRepo = manager.getRepository(ForumComment);
+
+      const comment = await commentRepo.findOne({
+        where: { id: commentId, postId },
+      });
+      if (!comment) {
+        throw new NotFoundException('Comment not found');
+      }
+
+      this.assertOwnerOrAdmin(comment.authorId, actor);
+
+      await commentRepo.remove(comment);
+
+      const post = await postRepo.findOne({ where: { id: postId } });
+      if (post) {
+        post.commentCount = await commentRepo.count({ where: { postId } });
+        await postRepo.save(post);
+      }
     });
-    if (!comment) {
-      throw new NotFoundException('Comment not found');
-    }
-
-    this.assertOwnerOrAdmin(comment.authorId, actor);
-
-    await this.commentRepo.remove(comment);
-
-    const post = await this.postRepo.findOne({ where: { id: postId } });
-    if (post) {
-      post.commentCount = await this.commentRepo.count({ where: { postId } });
-      await this.postRepo.save(post);
-    }
 
     await this.auditService.record({
       actorId: actor.id,
@@ -292,39 +314,48 @@ export class ForumService {
     actor: RequestUser,
     ipAddress?: string,
   ) {
-    const post = await this.postRepo.findOne({ where: { id: postId } });
-    if (!post) {
-      throw new NotFoundException('Forum post not found');
-    }
+    const { avgRating, ratingCount } = await this.dataSource.transaction(
+      async (manager) => {
+        const postRepo = manager.getRepository(ForumPost);
+        const ratingRepo = manager.getRepository(PostRating);
 
-    let rating = await this.ratingRepo.findOne({
-      where: { postId, userId: actor.id },
-    });
+        const post = await postRepo.findOne({ where: { id: postId } });
+        if (!post) {
+          throw new NotFoundException('Forum post not found');
+        }
 
-    if (rating) {
-      rating.stars = dto.stars;
-    } else {
-      rating = this.ratingRepo.create({
-        postId,
-        userId: actor.id,
-        stars: dto.stars,
-      });
-    }
-    await this.ratingRepo.save(rating);
+        let rating = await ratingRepo.findOne({
+          where: { postId, userId: actor.id },
+        });
 
-    const stats = await this.ratingRepo
-      .createQueryBuilder('r')
-      .select('COALESCE(AVG(r.stars), 0)', 'avg')
-      .addSelect('COUNT(r.id)', 'count')
-      .where('r.postId = :postId', { postId })
-      .getRawOne<{ avg: string; count: string }>();
+        if (rating) {
+          rating.stars = dto.stars;
+        } else {
+          rating = ratingRepo.create({
+            postId,
+            userId: actor.id,
+            stars: dto.stars,
+          });
+        }
+        await ratingRepo.save(rating);
 
-    const avgRating = Number(parseFloat(stats?.avg ?? '0').toFixed(2));
-    const ratingCount = parseInt(stats?.count ?? '0', 10);
+        const stats = await ratingRepo
+          .createQueryBuilder('r')
+          .select('COALESCE(AVG(r.stars), 0)', 'avg')
+          .addSelect('COUNT(r.id)', 'count')
+          .where('r.postId = :postId', { postId })
+          .getRawOne<{ avg: string; count: string }>();
 
-    post.avgRating = avgRating;
-    post.ratingCount = ratingCount;
-    await this.postRepo.save(post);
+        const computedAvg = Number(parseFloat(stats?.avg ?? '0').toFixed(2));
+        const computedCount = parseInt(stats?.count ?? '0', 10);
+
+        post.avgRating = computedAvg;
+        post.ratingCount = computedCount;
+        await postRepo.save(post);
+
+        return { avgRating: computedAvg, ratingCount: computedCount };
+      },
+    );
 
     await this.auditService.record({
       actorId: actor.id,

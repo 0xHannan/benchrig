@@ -7,9 +7,10 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { RequestUser } from '../common/decorators/current-user.decorator';
+import { AuditLog } from '../database/entities/audit-log.entity';
 import { User, UserRole } from '../database/entities/user.entity';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
@@ -25,6 +26,7 @@ export class AuthService {
     private readonly usersRepo: Repository<User>,
     private readonly jwtService: JwtService,
     private readonly auditService: AuditService,
+    private readonly dataSource: DataSource,
   ) {}
 
   private sanitizeUser(user: User) {
@@ -45,6 +47,7 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       role: user.role,
+      tokenVersion: user.tokenVersion ?? 0,
     });
   }
 
@@ -71,7 +74,7 @@ export class AuthService {
       actorEmail: saved.email,
       actorRole: saved.role,
       action: 'auth.register',
-      entityType: 'User',
+      entityType: 'user',
       entityId: saved.id,
       metadata: { displayName: saved.displayName },
       ipAddress,
@@ -109,7 +112,7 @@ export class AuthService {
       actorEmail: saved.email,
       actorRole: saved.role,
       action: 'auth.login',
-      entityType: 'User',
+      entityType: 'user',
       entityId: saved.id,
       ipAddress,
     });
@@ -121,12 +124,14 @@ export class AuthService {
   }
 
   async logout(currentUser: RequestUser, ipAddress?: string) {
+    await this.usersRepo.increment({ id: currentUser.id }, 'tokenVersion', 1);
+
     await this.auditService.record({
       actorId: currentUser.id,
       actorEmail: currentUser.email,
       actorRole: currentUser.role,
       action: 'auth.logout',
-      entityType: 'User',
+      entityType: 'user',
       entityId: currentUser.id,
       ipAddress,
     });
@@ -166,7 +171,7 @@ export class AuthService {
       actorEmail: saved.email,
       actorRole: saved.role,
       action: 'auth.profile.update',
-      entityType: 'User',
+      entityType: 'user',
       entityId: saved.id,
       metadata: {
         displayName: saved.displayName,
@@ -202,6 +207,7 @@ export class AuthService {
     }
 
     user.passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await this.usersRepo.save(user);
 
     await this.auditService.record({
@@ -209,7 +215,7 @@ export class AuthService {
       actorEmail: user.email,
       actorRole: user.role,
       action: 'auth.password.change',
-      entityType: 'User',
+      entityType: 'user',
       entityId: user.id,
       ipAddress,
     });
@@ -218,22 +224,30 @@ export class AuthService {
   }
 
   async deleteAccount(userId: string, ipAddress?: string) {
-    const user = await this.usersRepo.findOne({ where: { id: userId } });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
+    await this.dataSource.transaction(async (manager) => {
+      const userRepo = manager.getRepository(User);
+      const auditRepo = manager.getRepository(AuditLog);
 
-    await this.auditService.record({
-      actorId: user.id,
-      actorEmail: user.email,
-      actorRole: user.role,
-      action: 'auth.account.delete',
-      entityType: 'User',
-      entityId: user.id,
-      ipAddress,
+      const user = await userRepo.findOne({ where: { id: userId } });
+      if (!user) {
+        throw new NotFoundException('User not found');
+      }
+
+      const auditEntry = auditRepo.create({
+        actorId: user.id,
+        actorEmail: user.email,
+        actorRole: user.role,
+        action: 'auth.account.delete',
+        entityType: 'user',
+        entityId: user.id,
+        metadata: null,
+        ipAddress: ipAddress ?? null,
+      });
+      await auditRepo.save(auditEntry);
+
+      await userRepo.delete(user.id);
     });
 
-    await this.usersRepo.delete(user.id);
     return { message: 'Account deleted successfully' };
   }
 }

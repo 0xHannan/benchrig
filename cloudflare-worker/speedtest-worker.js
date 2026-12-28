@@ -7,12 +7,13 @@
  * lets you test against geographically specific origins.
  *
  * Endpoints (all send Access-Control-Allow-Origin: *):
- *   GET  /down?bytes=N        -> N bytes of garbage (default 25 MiB, max 100 MiB)
- *   POST /up                  -> sinks the body, returns { received }
+ *   GET  /down?bytes=N        -> N bytes of uncompressible random data (default 25 MiB, max 100 MiB)
+ *   POST /up                  -> sinks the body in streaming mode (max 55 MiB), returns { received }
  *   GET  /ping                -> tiny 204 for latency probes
+ *   GET  /time                -> { serverTimeMs } for clock-drift calibration
  *   GET  /meta                -> { colo, ip, country, city } from request.cf
- *   GET  /proxy?url=ENCODED   -> streams an upstream URL back with CORS added
- *   POST /proxy?url=ENCODED   -> forwards the upload to an upstream URL
+ *
+ * Note: The arbitrary /proxy?url=... endpoint has been removed to eliminate SSRF risk.
  *
  * Deploy:
  *   1. npm i -g wrangler && wrangler login
@@ -34,6 +35,11 @@ const CORS = {
     "Cache-Control": "no-store",
 };
 
+const MAX_DOWNLOAD_BYTES = 104_857_600; // 100 MiB
+const MAX_UPLOAD_BYTES = 55 * 1024 * 1024; // 55 MiB
+const RANDOM_CHUNK = new Uint8Array(65536);
+crypto.getRandomValues(RANDOM_CHUNK);
+
 export default {
     async fetch(request) {
         const url = new URL(request.url);
@@ -41,37 +47,68 @@ export default {
 
         switch (url.pathname.replace(/\/+$/, "")) {
             case "/down": {
-                const bytes = Math.min(parseInt(url.searchParams.get("bytes") || "26214400", 10) || 0, 104_857_600);
-                const chunk = new Uint8Array(65536); // 64 KiB of zeros (compresses poorly enough for a rough test)
+                const bytes = Math.min(
+                    Math.max(0, parseInt(url.searchParams.get("bytes") || "26214400", 10) || 0),
+                    MAX_DOWNLOAD_BYTES,
+                );
                 let remaining = bytes;
                 const stream = new ReadableStream({
                     pull(controller) {
                         if (remaining <= 0) { controller.close(); return; }
-                        const n = Math.min(chunk.length, remaining);
-                        controller.enqueue(n === chunk.length ? chunk : chunk.subarray(0, n));
+                        const n = Math.min(RANDOM_CHUNK.length, remaining);
+                        controller.enqueue(n === RANDOM_CHUNK.length ? RANDOM_CHUNK : RANDOM_CHUNK.subarray(0, n));
                         remaining -= n;
                     },
                 });
-                return new Response(stream, { headers: { ...CORS, "Content-Type": "application/octet-stream", "Content-Length": String(bytes) } });
+                return new Response(stream, {
+                    headers: {
+                        ...CORS,
+                        "Content-Type": "application/octet-stream",
+                        "Content-Encoding": "identity",
+                        "Content-Length": String(bytes),
+                    },
+                });
             }
             case "/up": {
-                const buf = await request.arrayBuffer();
-                return new Response(JSON.stringify({ received: buf.byteLength }), { headers: { ...CORS, "Content-Type": "application/json" } });
+                const declared = parseInt(request.headers.get("content-length") || "0", 10);
+                if (Number.isFinite(declared) && declared > MAX_UPLOAD_BYTES) {
+                    return new Response(JSON.stringify({ error: "Payload too large" }), {
+                        status: 413,
+                        headers: { ...CORS, "Content-Type": "application/json" },
+                    });
+                }
+                let received = 0;
+                if (request.body) {
+                    const reader = request.body.getReader();
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        received += value ? value.byteLength : 0;
+                        if (received > MAX_UPLOAD_BYTES) {
+                            await reader.cancel();
+                            return new Response(JSON.stringify({ error: "Payload too large" }), {
+                                status: 413,
+                                headers: { ...CORS, "Content-Type": "application/json" },
+                            });
+                        }
+                    }
+                }
+                return new Response(JSON.stringify({ received }), {
+                    headers: { ...CORS, "Content-Type": "application/json" },
+                });
             }
             case "/ping":
                 return new Response(null, { status: 204, headers: CORS });
+            case "/time":
+                return new Response(JSON.stringify({ serverTimeMs: Date.now() }), {
+                    headers: { ...CORS, "Content-Type": "application/json" },
+                });
             case "/meta": {
                 const cf = request.cf || {};
                 return new Response(JSON.stringify({ colo: cf.colo, country: cf.country, city: cf.city, ip: request.headers.get("cf-connecting-ip") }), { headers: { ...CORS, "Content-Type": "application/json" } });
             }
-            case "/proxy": {
-                const target = url.searchParams.get("url");
-                if (!target) return new Response("missing url", { status: 400, headers: CORS });
-                const upstream = await fetch(target, { method: request.method, body: request.method === "POST" ? request.body : undefined });
-                return new Response(upstream.body, { headers: { ...CORS, "Content-Type": upstream.headers.get("Content-Type") || "application/octet-stream" } });
-            }
             default:
-                return new Response("BenchRig speed Worker. See /down, /up, /ping, /meta, /proxy.", { headers: { ...CORS, "Content-Type": "text/plain" } });
+                return new Response("BenchRig speed Worker. See /down, /up, /ping, /time, /meta.", { headers: { ...CORS, "Content-Type": "text/plain" } });
         }
     },
 };

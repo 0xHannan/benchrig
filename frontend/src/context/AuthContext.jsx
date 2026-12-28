@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import api, { getToken, setToken, setUnauthorizedHandler } from '../api/client';
 
 const AuthContext = createContext(null);
@@ -84,19 +84,22 @@ export function AuthProvider({ children }) {
     clearSession();
   }, [clearSession]);
 
-  const value = {
-    user,
-    isLoggedIn: Boolean(user),
-    isAdmin: user?.role === 'admin',
-    isInitialized,
-    login,
-    register,
-    logout,
-    refreshUser,
-    updateProfile,
-    changePassword,
-    deleteAccount,
-  };
+  const value = useMemo(
+    () => ({
+      user,
+      isLoggedIn: Boolean(user),
+      isAdmin: user?.role === 'admin',
+      isInitialized,
+      login,
+      register,
+      logout,
+      refreshUser,
+      updateProfile,
+      changePassword,
+      deleteAccount,
+    }),
+    [user, isInitialized, login, register, logout, refreshUser, updateProfile, changePassword, deleteAccount],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

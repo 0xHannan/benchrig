@@ -66,6 +66,41 @@ const initialCompute = {
   gpuName: '',
 };
 
+const initialPeripherals = {
+  gamepad: null,
+  touch: null,
+  touchpad: null,
+  midi: null,
+  usb: null,
+  serial: null,
+  bluetooth: null,
+};
+
+const initialStorage = {
+  quota: null,
+  opfs: null,
+  indexedDb: null,
+  webcrypto: null,
+};
+
+const initialSensors = {
+  battery: null,
+  motion: null,
+  orientation: null,
+  screen: null,
+  camera: null,
+};
+
+const initialSystem = {
+  os: null,
+  browser: null,
+  hardware: null,
+  codecs: null,
+  permissions: null,
+  network: null,
+  clipboard: null,
+};
+
 export function DiagnosticProvider({ children }) {
   const [network, setNetwork] = useState(initialNetwork);
   const [mouse, setMouse] = useState(initialMouse);
@@ -73,8 +108,10 @@ export function DiagnosticProvider({ children }) {
   const [audio, setAudio] = useState(initialAudio);
   const [monitor, setMonitor] = useState(initialMonitor);
   const [compute, setCompute] = useState(initialCompute);
-  const [report, setReport] = useState(null);
-  const [isExporting, setIsExporting] = useState(false);
+  const [peripherals, setPeripherals] = useState(initialPeripherals);
+  const [storage, setStorage] = useState(initialStorage);
+  const [sensors, setSensors] = useState(initialSensors);
+  const [system, setSystem] = useState(initialSystem);
 
   const applyUpdate = (setter, updater) =>
     setter((prev) => ({
@@ -88,6 +125,10 @@ export function DiagnosticProvider({ children }) {
   const setAudioState = useCallback((u) => applyUpdate(setAudio, u), []);
   const setMonitorState = useCallback((u) => applyUpdate(setMonitor, u), []);
   const setComputeState = useCallback((u) => applyUpdate(setCompute, u), []);
+  const setPeripheralsState = useCallback((u) => applyUpdate(setPeripherals, u), []);
+  const setStorageState = useCallback((u) => applyUpdate(setStorage, u), []);
+  const setSensorsState = useCallback((u) => applyUpdate(setSensors, u), []);
+  const setSystemState = useCallback((u) => applyUpdate(setSystem, u), []);
 
   const resetNetwork = useCallback(() => {
     setNetwork((prev) => ({
@@ -105,7 +146,10 @@ export function DiagnosticProvider({ children }) {
     setAudio(initialAudio);
     setMonitor(initialMonitor);
     setCompute(initialCompute);
-    setReport(null);
+    setPeripherals(initialPeripherals);
+    setStorage(initialStorage);
+    setSensors(initialSensors);
+    setSystem(initialSystem);
   }, []);
 
   const completedSuites = useMemo(() => {
@@ -116,30 +160,65 @@ export function DiagnosticProvider({ children }) {
     if (audio.echo || audio.micState) count++;
     if (monitor.refreshRate) count++;
     if (compute.cpu || compute.gpu || compute.memory) count++;
+    if (Object.values(peripherals).some(Boolean)) count++;
+    if (Object.values(storage).some(Boolean)) count++;
+    if (Object.values(sensors).some(Boolean)) count++;
+    if (Object.values(system).some(Boolean)) count++;
     return count;
-  }, [network, mouse, keyboard, audio, monitor, compute]);
+  }, [network, mouse, keyboard, audio, monitor, compute, peripherals, storage, sensors, system]);
 
-  const value = {
-    network,
-    mouse,
-    keyboard,
-    audio,
-    monitor,
-    compute,
-    report,
-    isExporting,
-    completedSuites,
-    setNetworkState,
-    setMouseState,
-    setKeyboardState,
-    setAudioState,
-    setMonitorState,
-    setComputeState,
-    setReport,
-    setIsExporting,
-    resetNetwork,
-    resetAll,
-  };
+  const value = useMemo(
+    () => ({
+      network,
+      mouse,
+      keyboard,
+      audio,
+      monitor,
+      compute,
+      peripherals,
+      storage,
+      sensors,
+      system,
+      completedSuites,
+      setNetworkState,
+      setMouseState,
+      setKeyboardState,
+      setAudioState,
+      setMonitorState,
+      setComputeState,
+      setPeripheralsState,
+      setStorageState,
+      setSensorsState,
+      setSystemState,
+      resetNetwork,
+      resetAll,
+    }),
+    [
+      network,
+      mouse,
+      keyboard,
+      audio,
+      monitor,
+      compute,
+      peripherals,
+      storage,
+      sensors,
+      system,
+      completedSuites,
+      setNetworkState,
+      setMouseState,
+      setKeyboardState,
+      setAudioState,
+      setMonitorState,
+      setComputeState,
+      setPeripheralsState,
+      setStorageState,
+      setSensorsState,
+      setSystemState,
+      resetNetwork,
+      resetAll,
+    ],
+  );
 
   return <DiagnosticContext.Provider value={value}>{children}</DiagnosticContext.Provider>;
 }

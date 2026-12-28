@@ -8,24 +8,29 @@ export default function DoubleClickPanel() {
   const [lastInterval, setLastInterval] = useState(0);
   const [minInterval, setMinInterval] = useState(Infinity);
   const [lastWasAnomaly, setLastWasAnomaly] = useState(false);
-  const lastRef = useRef(0);
+  const lastUpRef = useRef(new Map());
 
   const verdict =
     total < 5 ? '—' : anomalies === 0 ? 'Healthy' : anomalies <= 2 ? 'Suspect' : 'Faulty';
 
-  const onClick = (e) => {
+  const onPointerDown = (e) => {
     e.preventDefault();
     const now = performance.now();
+    const btn = typeof e.button === 'number' ? e.button : 0;
     setTotal((t) => t + 1);
-    if (lastRef.current > 0) {
-      const interval = now - lastRef.current;
-      const anomaly = interval < thresholdMs;
+    if (lastUpRef.current.has(btn)) {
+      const interval = now - lastUpRef.current.get(btn);
+      const anomaly = interval >= 0 && interval < thresholdMs;
       setLastInterval(interval);
       setLastWasAnomaly(anomaly);
       if (anomaly) setAnomalies((a) => a + 1);
       setMinInterval((m) => (interval < m ? interval : m));
     }
-    lastRef.current = now;
+  };
+
+  const onPointerUp = (e) => {
+    const btn = typeof e.button === 'number' ? e.button : 0;
+    lastUpRef.current.set(btn, performance.now());
   };
 
   const reset = () => {
@@ -34,7 +39,7 @@ export default function DoubleClickPanel() {
     setLastInterval(0);
     setMinInterval(Infinity);
     setLastWasAnomaly(false);
-    lastRef.current = 0;
+    lastUpRef.current.clear();
   };
 
   return (
@@ -61,19 +66,20 @@ export default function DoubleClickPanel() {
         </div>
       </div>
       <p className="muted">
-        Click <b>once at a time</b>, deliberately. Two clicks landing within {thresholdMs} ms indicate a worn switch double-clicking on its own.
+        Click <b>once at a time</b>, deliberately. We measure the release-to-press gap per mouse button; two presses landing within {thresholdMs} ms on the same button indicate switch bounce.
       </p>
 
       <div
         className="click-pad"
-        onPointerDown={onClick}
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
         onContextMenu={(e) => e.preventDefault()}
       >
         <div>
           <div className={`pad-big ${lastWasAnomaly ? 'bad' : ''}`}>
             {lastInterval > 0 ? `${lastInterval.toFixed(0)} ms` : '—'}
           </div>
-          <div className="pad-sub">interval since last click</div>
+          <div className="pad-sub">release-to-press interval (same button)</div>
           {lastWasAnomaly && (
             <div className="badge badge-bad" style={{ marginTop: '.6rem' }}>
               Double-click detected!

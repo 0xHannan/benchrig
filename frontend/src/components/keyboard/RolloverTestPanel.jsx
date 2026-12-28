@@ -29,6 +29,16 @@ export default function RolloverTestPanel() {
     } catch {
       // ignore
     }
+    const clearHeld = () => setHeld(new Set());
+    const onVisibilityChange = () => {
+      if (document.hidden) clearHeld();
+    };
+    window.addEventListener('blur', clearHeld);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('blur', clearHeld);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, []);
 
   const onDown = (e) => {

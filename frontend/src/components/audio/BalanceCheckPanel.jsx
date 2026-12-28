@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
+import { useDiagnostics } from '../../context/DiagnosticContext';
 import { startBalanceTone, setPan as setAudioPan, stopPlayback } from '../../hardware/audio';
 import MetricCard from '../shared/MetricCard';
 import './BalanceCheckPanel.css';
 
 export default function BalanceCheckPanel() {
+  const { setAudioState } = useDiagnostics();
   const [playing, setPlaying] = useState(false);
   const [sweeping, setSweeping] = useState(false);
   const [pan, setPan] = useState(0);
@@ -40,12 +42,14 @@ export default function BalanceCheckPanel() {
     setPlaying(true);
     setPan(0);
     startBalanceTone(440);
+    setAudioState({ isPlaying: true, balanceTested: true });
   };
 
   const stop = () => {
     stopSweep();
     setPlaying(false);
     stopPlayback();
+    setAudioState({ isPlaying: false });
   };
 
   const onSlider = (e) => {
